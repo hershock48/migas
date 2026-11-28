@@ -230,8 +230,10 @@ export const SESSIONS: SessionType[] = [
     name: "Half hour",
     minutes: 30,
     price: 250,
-    forWho: "Usually a run that's in trouble or a number that won't settle. Also good for a second opinion before you change something.",
-    includes: ["We read your profile and photos beforehand", "Written next actions after"],
+    forWho: "Usually a run that's in trouble or a decision keeping you up at night. Also good for a second opinion before you change something.",
+    // His word, 2026-11-27: nothing here promises "written recommendations" or
+    // "written actions". What a caller gets afterwards is the call notes.
+    includes: ["We read your profile and photos beforehand", "Call notes that detail the solutions and recommendations"],
   },
   {
     slug: "hour",
@@ -241,14 +243,14 @@ export const SESSIONS: SessionType[] = [
     forWho: COMANAGEMENT_LIVE
       ? "A grow that works but underperforms, a design or build-out, or a facility weighing co-management."
       : "A grow that works but underperforms, or a design or build-out.",
-    includes: ["We read your profile and photos beforehand", "Written recommendations", "One follow-up question thread"],
+    includes: ["We read your profile and photos beforehand", "Call notes that detail the solutions and recommendations", "One follow-up question thread"],
   },
 ];
 
 /** What a call is for, in his words from the email. */
 export const CONSULT_TOPICS = [
   "Advice on a project you are planning",
-  "Cultivation practices, and the issues they cause",
+  "Improving cultivation practices",
   "Design and build-out",
   "Troubleshooting a run that is going wrong",
 ] as const;
@@ -808,9 +810,11 @@ export const PROCESS = [
   },
   {
     step: "After",
-    title: "You get next steps in writing",
+    // Was "You get next steps in writing" and "a short list of next actions". Changed with
+    // the lines under each session (his note, 2026-11-27), so the page says one thing.
+    title: "You get the call notes",
     body:
-      "A short list of next actions, in order, that someone on your team can start on Monday without having been on the call.",
+      "They detail the solutions and recommendations, so someone on your team can start on Monday without having been on the call.",
   },
 ];
 

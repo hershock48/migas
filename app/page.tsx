@@ -103,7 +103,8 @@ export default function Home() {
             across the screen. Measured 2026-11-11; the padding is the overhang. */}
         <div className="wrap relative grid gap-10 pb-24 pt-14 sm:gap-14 sm:pb-32 sm:pt-20 lg:min-h-[640px] lg:grid-cols-[1.05fr_minmax(0,0.95fr)] lg:items-center lg:gap-16 lg:pb-4 print:pb-4">
           <div className="reveal relative z-10">
-            <p className="eyebrow">{SITE.region} &middot; Indoor cultivators worldwide</p>
+            {/* His words, 2026-11-27 note. It was "Michigan · Indoor cultivators worldwide". */}
+            <p className="eyebrow">Optimizing commercial cultivation since 2012</p>
             <h1 aria-label="Grow with us" className="mt-5 text-[2.6rem] leading-[1.02] sm:text-6xl lg:text-[4.2rem]">
               <span className="grow-word text-flare">
                 {"Grow".split("").map((c, i) => (
@@ -116,8 +117,7 @@ export default function Home() {
               with us
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-bone/85">
-              The rooms below are ours, at a licensed cultivation facility in Michigan, and every run in them
-              follows the same program.
+              Thousands of lights and hundreds of thousands of square feet of canopy under management.
             </p>
             <ul className="mt-9 grid max-w-xl gap-2.5">
               {ways.map((w) => (
@@ -186,7 +186,9 @@ export default function Home() {
       {/* ── 2. Patreon and Instagram ──────────────────────────────────────── */}
       <section id="learn" className="wrap mt-24 scroll-mt-24 sm:mt-32">
         <div className="reveal max-w-2xl">
-          <p className="eyebrow">Learn it</p>
+          {/* His words, 2026-11-27. The hero button that jumps here still says "Learn it":
+              it sits beside two other buttons named for what you do, and he changed the heading only. */}
+          <p className="eyebrow">Where it all started</p>
           <h2 className="mt-4 text-3xl sm:text-4xl">Instagram and Patreon</h2>
         </div>
         <div className="mt-12 grid gap-10 lg:grid-cols-2 lg:gap-14">
@@ -199,8 +201,8 @@ export default function Home() {
               </a>
             </div>
             <p className="mt-3 text-[15px] leading-relaxed text-muted">
-              We post every run from the same rooms, one after another, so you can scroll back and check the results
-              against what we write.
+              Hundreds of documented runs across multiple facilities. Years of work showcased as proof of concept.
+              Helping growers improve profitability through yields, quality and cost of goods.
             </p>
             <ul className="stagger mt-5 grid grid-cols-2 gap-3">
               {INSTAGRAM_POSTS.map((p, i) =>
@@ -239,7 +241,7 @@ export default function Home() {
               </a>
             </div>
             <p className="mt-3 text-[15px] leading-relaxed text-muted">
-              Video SOPs and full clone-to-harvest guides, from us and from other working growers.{" "}
+              Video SOPs and full clone-to-harvest guides, from us and from other hand-selected, world-class operators.{" "}
               {PATREON.stats.totalMembers} members and {PATREON.stats.posts} posts so far. Paid tiers start at{" "}
               {money(PATREON.stats.priceFrom)} a month.
             </p>

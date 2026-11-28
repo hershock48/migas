@@ -438,6 +438,32 @@ every page logged a 404 for the logo's prefetch. Home links now go through
 anywhere else. The whole split comes out on cutover day (see Going live), and
 the proposal can come down sooner by deleting the `rewrites()` block.
 
+## His wording notes of 2026-11-27 (applied 2026-11-28)
+
+Eight changes from his shared note, in his words. On the home page: the hero
+eyebrow is "Optimizing commercial cultivation since 2012", the hero paragraph
+is "Thousands of lights and hundreds of thousands of square feet of canopy
+under management.", the Instagram and Patreon section is headed "Where it all
+started", the Instagram paragraph is his three sentences on documented runs,
+and Patreon's other authors are "hand-selected, world-class operators". In
+`lib/site.ts`: the call topic is "Improving cultivation practices", the
+half-hour is for "a decision keeping you up at night", and **no session
+promises anything "written"**: both say "Call notes that detail the solutions
+and recommendations".
+
+Four calls made on top of his words, each small:
+
+- The hero button that jumps to that section still says "Learn it". He
+  changed the heading; the button sits beside two others named for what you do.
+- "cost of goods etc." became "and cost of goods".
+- "hand selected world class" got its hyphens and a comma.
+- The third step on the consulting page said "You get next steps in writing".
+  It would have contradicted the new session lines, so it now says "You get
+  the call notes". "One follow-up question thread" on the full hour is unchanged.
+
+The numbers in the hero ("since 2012", "thousands of lights") are his claims
+and nobody here has checked them.
+
 ## Schedule and pay, and the reminder
 
 Three things the email asked for around the calendar, and what each one is:
