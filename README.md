@@ -81,8 +81,10 @@ tier covers a site this size.
 - **Slot lengths are honest.** One 30-minute grid, each slot carrying the longest session
   that still fits its window, so a 90-minute consult is not offered at 11:30 in a window
   that closes at noon.
-- **One timezone, labelled.** Times are Eastern and say so, rather than being silently
-  converted to the visitor's browser. A call missed by an hour costs more than a label.
+- **One timezone, labelled.** Times are Eastern and say so. Since 2026-11-28 a visitor
+  whose clock reads differently also sees their own time under each slot and in the
+  recap, marked "your time". Nothing is converted silently. A call missed by an hour
+  costs more than a label.
 - **It works with JavaScript off.** The steps are real fieldsets in one real form posting to
   a server action. With no script a `<noscript>` stylesheet un-hides every step and it
   becomes one long form that still validates and still submits. Verified: an empty submit
@@ -101,8 +103,9 @@ is filled:
   that I'm open from 7 am to 10 pm". `/admin` has a Time off section: a date, a
   from and a to block a stretch of a day, both times empty block the whole day,
   and "Every week on this day" repeats it. Each block lists with a Remove
-  button. One press, "Open 7 AM to 10 PM, every day", sets the weekly hours to
-  match. The shipped default hours are NOT changed to 7 to 10: he wrote "I
+  button. "Open 7 AM to 10 PM, every day" sets the weekly hours to match. It
+  asks first, because it replaces all seven days. The shipped default hours are
+  NOT changed to 7 to 10: he wrote "I
   might", and fifteen open hours a day before he has blocked anything would put
   strangers on his Sunday night. A block is compared to slots as minutes of the
   same local day (`blocksOn` in `lib/slots.ts`), so no timezone arithmetic is
@@ -134,9 +137,12 @@ is filled:
   commitments belong in the windows, the feed exists for one-off collisions. Every
   feed failure is open: unset, unreachable or unparseable, the grid renders from the
   windows alone and the form stays up.
-- **The last four seconds are still honest.** Two visitors submitting the same moment
-  before the first booking reaches his calendar both pass. He confirms by reply, so
-  that collision costs an apology rather than a no-show.
+- **Two bookings in the same moment.** This said two visitors submitting the same
+  moment before the first booking reaches his calendar both pass. Since the review of
+  2026-11-19 each booking is read back against the others straight after it is saved,
+  and one that overlaps another takes itself off the books before anything is sent
+  (`requestBooking` in `app/actions.ts`). Since 2026-11-28 the same read checks the
+  booking limits and finds a second send of the same booking.
 
 **What it deliberately is not:**
 
@@ -371,14 +377,22 @@ version.
 - Removing a paid call does not refund it. `/admin` tells him to.
 - The pay link keeps working after the call's time has passed, until the
   booking is paid or removed, so a grower can still pay late.
-- The Paid mark and the two reminder marks are each written by reading the
-  stored record and writing it back, and the store can serve a copy up to a
-  minute old. A payment that lands in the same minute as the hourly reminder
-  run can lose its Paid mark on `/admin`. Stripe still has the payment, and
-  the pay link asks Stripe, not the record, so it will not charge again.
+- Booking records are never overwritten (2026-11-28). An overwritten file could
+  be served from the CDN's old copy for up to a minute. After a move it showed
+  the old time and left the new time open to book, and a payment notice or the
+  reminder run could write the old record back. Each save now writes a new file
+  under `booking-saves/`, readers take the newest from the store's listing, and
+  each save sweeps the older ones, as the hours document does. The copy under
+  `bookings/` is still written first, for a rollback (see The audit of
+  2026-11-28). Two writers can still clash in the moment between one reading a
+  record and writing it back, and then one change can be lost. Stripe keeps the
+  payment either way, and the pay link asks Stripe. This assumes the store lists
+  a file as soon as it is written.
 - An unpaid booking holds its time until he removes it.
 - Past bookings are never deleted from storage, so callers' names, emails and
   phones stay there with no end date. Whether to prune them is his call.
+- Removed calls are kept under `removed/` with no end date, like past bookings.
+  `/admin` lists the last 30 days. Whether to prune them is his call too.
 - **The notes to Jake are off the public pages** (Kevin, later the same day).
   They were: the "One thing to confirm" box and two "Draft: needs your answer"
   FAQ entries on `/consulting`, the card on `/connect` saying there is no email
@@ -464,6 +478,132 @@ Four calls made on top of his words, each small:
 The numbers in the hero ("since 2012", "thousands of lights") are his claims
 and nobody here has checked them.
 
+## The audit of 2026-11-28, and what it changed
+
+On 2026-11-28 the site, the admin page and the way records are stored were read end
+to end and what was wrong was written down. The fixes were made in four groups (the
+pages, the booking form, messages and payments, and the admin page), each on its own
+branch and reviewed by a second session, then merged and checked together.
+
+**For a visitor**
+
+- The sun and the fire on the home page run on loops, so a small round button in a
+  corner of the sun pauses them. The browser keeps the choice under `mg-motion`, and a
+  script in the head of `app/layout.tsx` applies it before the first paint. Under the
+  system's reduced-motion setting nothing moves and the button is hidden.
+- The header is sticky and 68px tall. Anything the browser scrolls to, such as an
+  anchor or a field a form sends you back to, stops 88px from the top, and tabbing
+  through the header no longer moves the page. This is `scroll-margin-top` on the
+  page's contents, with `scroll-padding-top` only while a field in the page has focus
+  (`app/globals.css`). Do not put `scroll-padding-top` back on `html`.
+- Pages carry less JavaScript, and `/consulting` is under 150KB. No client component
+  imports `lib/site.ts` except the booking form: the header gets its links from
+  `app/layout.tsx`, and the home link reads `lib/pitch.ts`. Photos are AVIF where the
+  browser takes it, all at next/image's default quality of 75, the one quality
+  `next.config.ts` allows.
+- The booking form sends the booking itself. A send that gets no answer keeps every
+  answer on screen with a sentence and a Send again button, and the next send is
+  marked a retry. If the first one arrived, the page shows that booking and books
+  nothing new. Two saves of one booking are treated like two visitors taking one
+  time, so a booking is never on record twice.
+- After the save the bookings are read again and the three limits are checked
+  counting this booking, so bookings sent together can no longer pass them. Every box
+  has a length cap on the server, and a typed phone needs 7 to 15 digits. If his saved
+  hours cannot be read, a booking is refused with a sentence to try again.
+- Each Continue is a history entry, so a phone's Back moves to the previous step, and
+  the answers, the session and the time come back if the page is left. A second photo
+  pick adds to the first, up to four. The days are a week grid. Each step has one
+  message naming what needs an answer, and a refusal from the server takes the
+  visitor to the field it is about.
+- A visitor whose clock reads differently also sees their own time under each slot and
+  in the recap, marked "your time". The first bookable day turns over at midnight in
+  Michigan, so a lead time of 0 is today and 1 is tomorrow. A cancelled date in his
+  calendar feed, written with a quoted Exchange zone name, now frees its time.
+- A call-back request or a question that reached neither his inbox nor the store stays
+  in the form as typed, with a sentence by the button and a link to his Instagram. The
+  message forms cap their fields as the booking form does.
+- After paying, the grower gets an email saying the payment was received, as the page
+  they come back to promises.
+- The grower's day-before reminder goes only for a call booked a day or more ahead, and
+  neither reminder goes in the first hour after a call is booked or moved. The home
+  page no longer promises a reminder, because the lead time is set on `/admin` after
+  the page is built. The confirmation still says when one is coming.
+- On the test address the header marks the page you are on under `/demo` too. It
+  marked nothing on `/demo/consulting`.
+
+**For Jake, on `/admin`**
+
+- The page opens on Upcoming calls. Phone numbers are `tel:` links and addresses are
+  `mailto:` links. The PIN note, the five status tiles, the card-payment note and the
+  test email are under Setup, and the tiles fold into one line once all five are on
+  and the calendar link carries busy times. The header has no Book a call on `/admin`.
+- Move sits beside Remove. He types the time agreed with the grower, inside his hours
+  or not, and a time on top of another call is refused. The call keeps its reference
+  and its payment, the day-before reminder follows the new time, and if he ticks the
+  box the grower gets the new time with an invite that replaces the first one.
+- Removing a call takes two presses and shows no browser dialog. A copy of the record
+  is kept first, so the message after a removal names the grower with their email and
+  phone, and the page lists calls removed in the last 30 days. A second press of
+  Remove or Move that lands after the first has done the work gets the first press's
+  answer.
+- Days off are added only under Time off, with a Last day for several in a row. A run
+  reads as one line, and "Remove one day instead" frees one day of it. Blocking time
+  that holds a booked call names the call.
+- A weekly-hours save writes only the days changed in that form, so a tab left open on
+  the laptop cannot undo hours saved on the phone.
+- Messages that did not reach his inbox are listed after Upcoming calls, with the
+  person's phone and email and what they wrote. An application also shows the
+  reference the applicant was given. He replies himself and presses Done, then Remove
+  it. The site keeps no other copy.
+- Wrong PINs are counted before the PIN is compared, so tries sent at the same moment
+  cannot slip past the lock together. The address bar carries fixed codes only, and
+  the reason a save failed travels in a short-lived cookie.
+- The reminder tile says the grower gets none for a call booked less than a day ahead.
+  The storage tile says when his saved hours cannot be read, since bookings are
+  refused until they can be.
+
+**How records are kept now**
+
+- **Bookings.** Every save writes the record twice. It goes first over
+  `bookings/<ref>-<hex>.json`, the one name the code from before 2026-11-28 reads, and
+  then into a new file, `booking-saves/<ref>-<time>-<hex>.json`. Readers ask the store's
+  listing which of a booking's files is newest and read that one, so a moved call or a
+  Paid mark reads back at once. An overwritten file could be served from the CDN's old
+  copy for up to a minute. Each save sweeps the older saves and never deletes the copy
+  at the name of the day in `bookings/`. A record saved before this change has only
+  that copy, and its next save adds the first new file, so nothing has to be run by
+  hand.
+- **Rolling back.** The new files are kept outside `bookings/` because the earlier code
+  reads every file there as a booking of its own. A second file there would list the
+  call twice on `/admin`, send its reminder twice and outlive that code's Remove. A
+  booking counts as on record while its copy under `bookings/` is there, so a call the
+  earlier code removed after a rollback stays removed when this code comes back.
+  Removing a call here deletes every file it has. Rehearsed on 2026-11-28 against the
+  local stand-ins: bookings made on the earlier build were moved, paid and reminded on
+  this one, read back by the earlier build in their latest state and listed once each,
+  changed there, and read again here.
+- **The storage token.** Bookings and payment pages are found by listing the store, so
+  a new `BLOB_READ_WRITE_TOKEN` no longer hides them. The copy under `bookings/` is
+  written under the token of the day, and a copy left under an earlier token's name is
+  swept by the next save. Each new booking keeps its pay key on its record, so its link
+  keeps working after a token change. It is the key the earlier code works out, so the
+  links keep working after a rollback as well. A booking made before 2026-11-28 has no
+  stored key. If the token changes, the pay link in its confirmation email stops
+  working, and the day-before reminder carries one that works.
+- **Messages.** A call-back request, a question or a co-management application is
+  written to `messages/` before it is mailed to him. When the email goes, the stored
+  copy is deleted. When it does not, the copy stays until he presses Done on `/admin`,
+  and the visitor is told the message arrived. A failed send writes who it was to, the
+  subject and the text to the log.
+- **Removed calls.** Each is kept under `removed/<ref>-<random>.json`, written once and
+  never changed. Only `/admin` reads that folder.
+- **Receipts.** The webhook notes each paid payment page as an empty file,
+  `receipts/<ref>-<session id>.json`, so a notice Stripe sends twice mails each of them
+  once. Nothing sweeps these files.
+
+Checked on the merged code against the local stand-ins with `tools/pay-check.mjs`, 78
+checks, and a browser walk of every page at 390, 320 and 1440 pixels.
+
 ## Schedule and pay, and the reminder
 
 Three things the email asked for around the calendar, and what each one is:
@@ -488,11 +628,11 @@ Three things the email asked for around the calendar, and what each one is:
   Stripe; whether it goes live on Stripe, elsewhere, or stays an invoice is
   his decision with whoever underwrites him. Read the header of `lib/pay.ts`
   before setting a live key.
-- **The reminder before the call.** `lib/bookings.ts` keeps one small JSON
-  document per booking in the project's Blob store (the same store as his
-  availability). `/api/cron/reminders` runs hourly (`vercel.json`), guarded by
-  `CRON_SECRET`, and emails the grower and him for every call in the next 24
-  hours, once. Needs Blob and SMTP. **A text message is not built:** it needs a
+- **The reminder before the call.** `lib/bookings.ts` keeps the bookings in the
+  project's Blob store (the same store as his availability). `/api/cron/reminders`
+  runs hourly (`vercel.json`), guarded by `CRON_SECRET`, and emails him, and the
+  grower when the call was booked a day or more ahead, for every call in the next
+  24 hours, once. Needs Blob and SMTP. **A text message is not built:** it needs a
   messaging provider and a number to send from, a cost and a contract he has
   not chosen. The .ics invite that goes out at booking already puts the call
   on the grower's phone with the phone's own alert, which is the phone
@@ -629,6 +769,13 @@ to leave alone.
 - [ ] **The runoff numbers on the diagram.** `DIAGRAM`, now rendered on /co-management. A
       specific runoff target on a consultant's page reads as his recommendation. Confirm them
       or the labels go generic.
+- [ ] **The three co-management figures.** `CREDS` in `lib/site.ts`, shown on /co-management
+      and its one-pager. The posts they come from are dated, so confirm each still holds
+      before `COMANAGEMENT_LIVE` goes true. The dashed note that asked him on the page itself
+      is gone.
+- [ ] **A pause for /co-management's drawings.** The feed rig and the steering loop run
+      forever. Before `COMANAGEMENT_LIVE` goes true, add `.mg-rig *` and `.loop *` to the
+      paused rule in `app/globals.css` and put a `MotionToggle` beside each drawing.
 - [ ] **The facility name.** `SITE.facility`. The site claims "director of Michigan's top
       licensed cannabis facility" and never names it — the strongest credibility asset he has,
       going unused. Plenty of people keep their employer separate from their personal brand
@@ -674,7 +821,11 @@ lib/availability.ts His editable hours: Blob-stored JSON over lib/site.ts defaul
                     plus openSlots()/bookableSlot(), the two calls everything books through.
 lib/busy.ts         His calendar's iCal feed, parsed into busy intervals. Fails open.
 lib/admin-auth.ts   The PIN gate for /admin. One operator, one cookie, no store.
-lib/bookings.ts     The calls on record: one small JSON file each, in the Blob store.
+lib/bookings.ts     The calls on record, in the Blob store. saveBooking says how each
+                    save is written, and why twice.
+lib/messages.ts     Call-back requests, questions and applications, kept in the store
+                    until his email has them.
+lib/removed.ts      Copies of the calls he removed on /admin.
 lib/pay.ts          Card payment: the pay link, Stripe Checkout over plain fetch, the
                     webhook signature. Read its header before touching payment.
 app/api/pay/        The pay link itself. Checks the booking, then sends on to Stripe.
@@ -686,7 +837,9 @@ lib/ics.ts          Calendar invites, hand-rolled. Timezone conversion and RFC 5
 lib/forms.ts        Form types and limits — NOT in app/actions.ts, see below.
 app/actions.ts      The four actions: booking, co-management application, call
                     request, question. SMTP and photo attachments.
-app/admin/          The availability editor. Plain forms, no client JavaScript.
+app/admin/          The availability editor and his calls. Plain forms. One small
+                    script, ToMessage, moves the view to the message an action
+                    left; without it the page works the same.
 app/co-management/one-pager/  The model as a printable document: ink on bone,
                     strokes-only diagram, survives print background-stripping.
                     Reads the same constants as the page, so it cannot drift.
@@ -787,7 +940,8 @@ to test with, so `tools/pay-check.mjs` starts a stand-in for Stripe
 it is sent, starts the production build against them on ports 3011 to 3013, and drives
 it with a browser: book, follow the link in the email, let a day pass, get the
 reminder, pay, remove a call with a payment page open, race two visitors for one time.
-74 checks, all passing on 2026-11-19. It needs `playwright-core`, which this repo does
+74 checks, all passing on 2026-11-19, and 78 on 2026-11-28 after the audit's fixes
+were merged. It needs `playwright-core`, which this repo does
 not depend on; the copy in the glazedweb repo will do.
 
 ```bash
