@@ -154,6 +154,11 @@ summary:focus-visible,
   @apply w-full rounded-lg border border-edge bg-ink px-4 py-3 text-bone
          placeholder:text-muted focus:border-flare;
 }
+/* A field with a problem keeps a rose edge until it has focus, so someone
+   scrolling a long step on a phone can see which ones are marked. */
+.field[aria-invalid="true"]:not(:focus) {
+  @apply border-alert;
+}
 /* Native select arrows render as a light triangle on a dark field in some engines and
    vanish. Draw one, and reserve room for it so a long option label never sits under it. */
 select.field {

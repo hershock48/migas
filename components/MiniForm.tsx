@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useId, useRef } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { EMPTY, type FormState } from "@/lib/forms";
 import { scrollBehavior } from "@/lib/scroll";
 
@@ -68,7 +68,15 @@ export default function MiniForm({
   columns?: 1 | 2;
   className?: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, EMPTY);
+  /* `posted` answers a native post, which only happens with no script; `sent`
+     answers the send onSubmit makes. A send that gets no answer used to throw
+     the whole page into the error screen and lose what was typed (audit,
+     2026-11-28). Awaited here, it leaves the form as it is with a sentence. */
+  const [posted, formAction] = useActionState(action, EMPTY);
+  const [sent, setSent] = useState<FormState | null>(null);
+  const state = sent ?? posted;
+  const [pending, setPending] = useState(false);
+  const [lost, setLost] = useState(false);
   /* Ids are made unique per form. They were the bare field names, so on
      /consulting this form's Name, Phone and Email shared their ids with the
      booking form above it, and each label here pointed at the booking form's
@@ -143,11 +151,19 @@ export default function MiniForm({
       className={className}
       // Sent by hand so React 19 does not reset the form after a refused send,
       // which put every dropdown back to "Choose one". See onSubmit in Booking.tsx.
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
         if (pending) return;
         const fd = new FormData(e.currentTarget);
-        startTransition(() => formAction(fd));
+        setPending(true);
+        try {
+          setSent(await action(EMPTY, fd));
+          setLost(false);
+        } catch {
+          setLost(true);
+        } finally {
+          setPending(false);
+        }
       }}
     >
       <div aria-hidden className="absolute h-0 w-0 overflow-hidden">
@@ -233,6 +249,12 @@ export default function MiniForm({
         ))}
       </div>
 
+      {lost && (
+        <p role="alert" className="mt-5 max-w-xl text-sm leading-relaxed text-alert">
+          No answer came back after you pressed send, so we can&rsquo;t tell whether this reached us. What you typed is
+          still here. Check your connection, then send it again.
+        </p>
+      )}
       <button type="submit" disabled={pending} className="btn-primary mt-5 disabled:opacity-60">
         {pending ? "Sending…" : submit}
       </button>

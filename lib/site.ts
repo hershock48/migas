@@ -775,6 +775,11 @@ export const AVAILABILITY = {
   stepMinutes: 30,
 } as const;
 
+/** The notice he needs to move a call: his yes on the call of 2026-11-22. One
+ *  sentence in one place, because the FAQ, the booking form, its confirmation
+ *  and the grower's email all say it. */
+export const MOVE_NOTICE = "We need at least 24 hours' notice.";
+
 /**
  * What happens around the call. This is the actual answer to "make the whole
  * experience better" — the booking widget is not the product, the choreography is.
@@ -824,14 +829,17 @@ export const FAQ = [
     // answer covered both with "if the card step is not showing", which asked the visitor
     // to work out the site's configuration.
     a: "By card when you book. A half hour is $250 and a full hour is $400.",
-    aInvoice: "We email an invoice with your booking confirmation, to pay before the call. A half hour is $250 and a full hour is $400.",
+    // "With your booking confirmation" was not true: the automatic email says the
+    // invoice comes when he confirms the time, and the site calls that email the
+    // confirmation (audit, 2026-11-28).
+    aInvoice: "We email an invoice when we confirm your time, and you pay it before the call. A half hour is $250 and a full hour is $400.",
   },
   {
     q: "What if I need to move it?",
     // Put to him on the call of 2026-11-22 as "24 hours ahead, 24 hours' notice", and
     // he agreed ("Yeah"). The draft's second sentence, "Inside 24 hours the time is
     // held", was not read to him, so it is not published.
-    a: "Reply to your confirmation email and we'll move it. We need at least 24 hours' notice.",
+    a: `Reply to your confirmation email and we'll move it. ${MOVE_NOTICE}`,
   },
   {
     // His answer, relayed by Kevin on 2026-11-27: "yes its confidential". The

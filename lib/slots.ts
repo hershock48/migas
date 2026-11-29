@@ -50,6 +50,9 @@ export type Slot = {
   time: string;
   /** Longest session, in minutes, that fits between here and the end of the window. */
   maxMinutes: number;
+  /** The same moment as epoch ms, so the form can show a visitor outside Eastern
+   *  time their own clock without doing timezone arithmetic in the browser. */
+  startMs: number;
 };
 
 export type SlotDay = {
@@ -154,21 +157,20 @@ const clock = (mins: number) => {
  * no test, and no test runner in the repo. The seam is still worth having: passing a fixed
  * `now` is how the staleness of a cached page was measured rather than argued about.
  *
- * KNOWN EDGE, and it is conservative rather than dangerous. The first offered day is
- * derived from UTC midnight, not from midnight in AVAILABILITY.timeZone, so between 8pm
- * and midnight Detroit time — when the UTC date has already rolled over — the earliest
- * bookable day is leadDays + 1 rather than leadDays. It never offers a slot too soon; it
- * loses one day of availability during evenings. Fixing it properly means resolving the
- * zone's own day boundary, which is the same work as the calendar-feed seam below.
+ * THE FIRST DAY IS TODAY'S DATE IN AVAILABILITY.timeZone, plus leadDays. It used to
+ * come from the UTC date, which rolls over at 7 PM in Michigan (8 PM in summer). From
+ * then until midnight the grid lost its first day, so a time picked from a page loaded
+ * at 6:50 PM was refused as "no longer open" when sent at 7:02 (audit, 2026-11-28).
+ * Lead time now counts calendar days where he is: 0 is today, 1 is tomorrow.
  */
 export function slotGrid(
   now: Date = new Date(),
   runtime: RuntimeAvailability = STATIC_RUNTIME
 ): SlotDay[] {
   const days: SlotDay[] = [];
-  const start = now.getTime() + runtime.leadDays * DAY_MS;
+  const today = parts(now);
   // Noon UTC on the first offered day. See the header comment for why noon.
-  const firstNoon = Math.floor(start / DAY_MS) * DAY_MS + 12 * 60 * 60 * 1000;
+  const firstNoon = Date.UTC(Number(today.year), Number(MONTHS[today.month]) - 1, Number(today.day), 12) + runtime.leadDays * DAY_MS;
 
   // A busy interval blocks a length when the two overlap at all. `start < b.end`
   // rather than <=, so a call may begin the minute a calendar event ends.
@@ -203,7 +205,7 @@ export function slotGrid(
             (!runtime.busy.length || !collides(startMs, startMs + m * 60_000))
         );
         if (!maxMinutes) continue;
-        slots.push({ value, time: clock(t), maxMinutes });
+        slots.push({ value, time: clock(t), maxMinutes, startMs });
       }
     }
     if (slots.length === 0) continue;

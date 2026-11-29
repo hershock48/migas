@@ -45,6 +45,15 @@ export type FormState = {
   recorded?: boolean;
   /** Whether outgoing mail is connected at all, so the page can tell "not set up" from "did not send". */
   mailOn?: boolean;
+  /** Set when a booking sent again turns out to have arrived the first time:
+   *  the answer to the first send was lost on the way back. Nothing new was
+   *  booked or sent, and the page says so. */
+  again?: boolean;
+  /** Set when another send of this same booking was saved at the same moment,
+   *  so this one took itself back, and whether that one stands is not known
+   *  yet. The form keeps every answer and sends once more, marked a retry,
+   *  which finds it. Only the form's script sends the id this needs. */
+  unsure?: boolean;
 };
 
 export const EMPTY: FormState = { status: "idle" };
@@ -55,3 +64,21 @@ export const EMPTY: FormState = { status: "idle" };
  * downscales before submitting rather than the server rejecting after.
  */
 export const PHOTO_LIMITS = { count: 4, bytesEach: 3_500_000, bytesTotal: 4_000_000 };
+
+/**
+ * The longest answer the booking form takes in each box. Nothing capped them, so
+ * a 1 MB name was stored, put in his email's subject and the invite's title, and
+ * listed on /admin (audit, 2026-11-28). Each is well above any real answer.
+ * `line` is a one-line intake answer, `text` the box for what the call is for.
+ */
+export const BOOKING_CAPS = { name: 120, email: 254, phone: 40, company: 200, heard: 200, line: 1000, text: 5000 } as const;
+
+export const capMessage = (max: number) => `Keep this to ${max.toLocaleString("en-US")} characters or fewer.`;
+
+/** A phone number has 7 to 15 digits, whatever is typed around them. */
+export const phoneLooksReal = (v: string) => {
+  const digits = v.replace(/\D/g, "").length;
+  return digits >= 7 && digits <= 15;
+};
+
+export const PHONE_WRONG = "That phone number looks wrong. Check it, or leave the box empty.";

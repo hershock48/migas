@@ -296,7 +296,10 @@ export function parseFeed(ics: string, windowStart: number, windowEnd: number): 
       const rule = /^RRULE:(.+)$/m.exec(body)?.[1]?.trim();
       if (rule) {
         const exclude = new Set<number>();
-        for (const ex of body.matchAll(/^EXDATE([^:]*):(.+)$/gm)) {
+        // Quote-aware, like RDATE above. The old pattern split at the first colon,
+        // which sits inside an Exchange zone name such as "(UTC-05:00) Eastern Time".
+        // A cancelled date then stayed busy, and two dates on one line dropped the series.
+        for (const ex of body.matchAll(/^EXDATE((?:;(?:[^:"\r\n]|"[^"\r\n]*")*)?):(.+)$/gm)) {
           for (const v of ex[2].split(",")) {
             const w = parseWhen(ex[1], v);
             if (w) exclude.add(w.ms);

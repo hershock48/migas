@@ -235,9 +235,12 @@ export default async function Admin({
         {[
           {
             k: "Saving changes",
-            ok: status.configured,
+            ok: status.configured && !status.unreadable,
             yes: status.stored ? "On, and your saved hours are live" : "On, saving for the first time works",
-            no: "Off. Storage isn't connected yet, so changes here can't be saved. Ask Glazed Web to connect it",
+            // A booking is refused while his hours cannot be read (slotCheck), so say so here.
+            no: status.unreadable
+              ? "Your saved hours can't be read right now, so new bookings are refused until they can. If this lasts more than a few minutes, tell Glazed Web"
+              : "Off. Storage isn't connected yet, so changes here can't be saved. Ask Glazed Web to connect it",
           },
           {
             /* Three states, not two. It used to read "Connected, 0 busy blocks" when
@@ -557,7 +560,7 @@ export default async function Admin({
             <label>
               <span className="block text-lg text-bone">Lead time, days</span>
               <span className="mt-1 block text-sm text-muted">
-                Nothing bookable sooner than this, so intake and photos land first.
+                Nothing bookable sooner than this, so intake and photos land first. 0 is today, 1 is tomorrow, 2 is the day after.
               </span>
               <input
                 type="number"

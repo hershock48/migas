@@ -221,10 +221,17 @@ export function withoutPast(doc: StoredAvailability, today: string): StoredAvail
   };
 }
 
-/** For the admin status panel: is the store connected, and has he ever saved? */
-export async function availabilityStatus(): Promise<{ configured: boolean; stored: boolean }> {
+/** For the admin status panel: is the store connected, has he ever saved, and
+ *  can what he saved be read? A booking is refused while it cannot (slotCheck),
+ *  so the panel has to be able to say so. */
+export async function availabilityStatus(): Promise<{ configured: boolean; stored: boolean; unreadable: boolean }> {
   const configured = storeConfigured();
-  return { configured, stored: configured && (await readStored()) !== null };
+  if (!configured) return { configured, stored: false, unreadable: false };
+  try {
+    return { configured, stored: (await readStored(true, true)) !== null, unreadable: false };
+  } catch {
+    return { configured, stored: false, unreadable: true };
+  }
 }
 
 /** Write the document. Only the admin action calls this, after its own PIN check. */
@@ -278,19 +285,25 @@ export async function openSlots(now: Date = new Date(), fresh = false): Promise<
  * second visitor gets "no longer open" instead of a silent collision.
  */
 /**
- * The check a booking submit makes. "unknown" means the stored bookings could
- * not be read, so nobody can say whether the time is free. The page draws
- * without them when that happens; a booking is refused (review, 2026-11-19).
+ * The check a booking submit makes. "unknown" means the stored bookings or his
+ * saved hours could not be read, so nobody can say whether the time is free.
+ * The page draws without them when that happens; a booking is refused (review,
+ * 2026-11-19). The hours used to fall back to the shipped defaults here, or to
+ * an older copy, which booked a day he had taken off (audit, 2026-11-28). His
+ * calendar feed still fails open, as everywhere else.
  */
 export async function slotCheck(value: string, sessionMinutes: number, now: Date = new Date()): Promise<"open" | "taken" | "unknown"> {
-  let booked;
+  let booked, availability;
   try {
-    booked = await upcomingBookings(now.getTime(), true, true);
+    [booked, availability] = await Promise.all([
+      upcomingBookings(now.getTime(), true, true),
+      readStored(true, true).then((d) => d ?? DEFAULTS),
+    ]);
   } catch (err) {
-    console.error("[migas] bookings unreadable at submit; the booking is refused", err);
+    console.error("[migas] bookings or saved hours unreadable at submit; the booking is refused", err);
     return "unknown";
   }
-  const [availability, busy] = await Promise.all([getAvailability(true), getBusyIntervals(now)]);
+  const busy = await getBusyIntervals(now);
   const taken = booked.map((b) => ({ start: b.startMs, end: b.startMs + b.minutes * 60_000 }));
   for (const day of slotGrid(now, runtime(availability, [...busy, ...taken]))) {
     const hit = day.slots.find((s) => s.value === value);

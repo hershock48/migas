@@ -1,11 +1,11 @@
 "use server";
 
-import { COMANAGE_APPLY, INTAKE, SESSIONS, SITE } from "@/lib/site";
+import { COMANAGE_APPLY, INTAKE, MOVE_NOTICE, SESSIONS, SITE } from "@/lib/site";
 import { mailConfigured, notifyTo as notifyAddress, sendMail, sendMailChecked, type Attachment } from "@/lib/mail";
-import { bookingsConfigured, clashesWith, deleteBooking, saveBooking, upcomingBookings, type Booking } from "@/lib/bookings";
+import { bookingsConfigured, deleteBooking, saveBooking, upcomingBookings, type Booking } from "@/lib/bookings";
 import { payConfigured, payLink, payPath } from "@/lib/pay";
 import { toInstant } from "@/lib/ics";
-import { PHOTO_LIMITS, type FormState } from "@/lib/forms";
+import { BOOKING_CAPS, PHONE_WRONG, PHOTO_LIMITS, capMessage, phoneLooksReal, type FormState } from "@/lib/forms";
 import { describeSlot } from "@/lib/slots";
 import { slotCheck } from "@/lib/availability";
 import { caller, tooMany } from "@/lib/throttle";
@@ -121,9 +121,10 @@ async function readPhotos(files: File[]): Promise<{ attachments: Attachment[]; e
     total += f.size;
   }
   if (total > PHOTO_LIMITS.bytesTotal) {
+    // It said "Try three instead of four" to a visitor who had sent two.
     return {
       attachments: [],
-      error: "Those photos are too large altogether. Try three instead of four.",
+      error: "Together these photos are too large to send. Remove one, or pick smaller ones.",
     };
   }
   /* The attachment's name and type come from the file's own bytes. They used to
@@ -148,6 +149,24 @@ export async function requestBooking(_prev: FormState, fd: FormData): Promise<Fo
   // rather than an error means the bot has nothing to tune against.
   if (str(fd, "_trap")) return { status: "done", reference: reference(), summary: [] };
 
+  /* ONE ID PER BOOKING, from the form's script. A phone that loses its signal
+     after pressing send cannot tell whether the booking arrived. Sending it
+     again used to book it twice, or refuse it as "no longer open" because the
+     first send had taken the time (audit, 2026-11-28). A send the form marks
+     as a retry now looks for a booking with the same id first, and if one is
+     there it says so instead of booking again. With no script there is no id
+     and nothing here changes. */
+  const attempt = /^[A-Za-z0-9-]{16,64}$/.test(str(fd, "attempt")) ? str(fd, "attempt") : "";
+  if (attempt && str(fd, "retry")) {
+    try {
+      const earlier = (await upcomingBookings(Date.now(), true, true)).find((b) => b.attempt === attempt);
+      if (earlier) return alreadyBooked(earlier);
+    } catch (err) {
+      // The time check below reads the same records, and refuses with a sentence.
+      console.error("[migas] could not look for an earlier send of this booking", err);
+    }
+  }
+
   const errors: Record<string, string> = {};
   const values: Record<string, string> = {};
 
@@ -156,13 +175,17 @@ export async function requestBooking(_prev: FormState, fd: FormData): Promise<Fo
   values.session = sessionSlug;
   if (!session) errors.session = "Pick a session type.";
 
+  /* Every box has a cap, checked before anything else reads it. A 1 MB name
+     used to be stored, put in his email's subject and listed on /admin. */
   const name = str(fd, "name");
   values.name = name;
-  if (name.length < 2) errors.name = "Your name, so we know who we are talking to.";
+  if (name.length > BOOKING_CAPS.name) errors.name = capMessage(BOOKING_CAPS.name);
+  else if (name.length < 2) errors.name = "Your name, so we know who we are talking to.";
 
   const email = str(fd, "email");
   values.email = email;
-  if (!emailLooksReal(email)) errors.email = "An email address we can send the invite to.";
+  if (email.length > BOOKING_CAPS.email) errors.email = capMessage(BOOKING_CAPS.email);
+  else if (!emailLooksReal(email)) errors.email = "An email address we can send the invite to.";
 
   for (const q of INTAKE) {
     const v = str(fd, q.id);
@@ -173,9 +196,17 @@ export async function requestBooking(_prev: FormState, fd: FormData): Promise<Fo
     if (v && "options" in q && !(q.options as readonly string[]).includes(v)) {
       errors[q.id] = "Pick one of the listed options.";
     }
+    const cap = q.type === "textarea" ? BOOKING_CAPS.text : BOOKING_CAPS.line;
+    if (v.length > cap) errors[q.id] = capMessage(cap);
   }
 
-  for (const optional of ["phone", "company", "heard"]) values[optional] = str(fd, optional);
+  values.phone = str(fd, "phone");
+  if (values.phone.length > BOOKING_CAPS.phone) errors.phone = capMessage(BOOKING_CAPS.phone);
+  else if (values.phone && !phoneLooksReal(values.phone)) errors.phone = PHONE_WRONG;
+  for (const optional of ["company", "heard"] as const) {
+    values[optional] = str(fd, optional);
+    if (values[optional].length > BOOKING_CAPS[optional]) errors[optional] = capMessage(BOOKING_CAPS[optional]);
+  }
 
   const slot = str(fd, "slot");
   values.slot = slot;
@@ -186,7 +217,13 @@ export async function requestBooking(_prev: FormState, fd: FormData): Promise<Fo
     // bookings when that happens; a submit must not, or it confirms a taken time.
     const state = await slotCheck(slot, session.minutes);
     if (state === "unknown") errors.slot = "We can't check the calendar right now, so nothing was sent. Try again in a minute.";
-    else if (state === "taken") errors.slot = `That time is no longer open for a ${session.minutes}-minute session. Pick another.`;
+    else if (state === "taken") {
+      // It can be taken by this same booking, saved by a first send that is
+      // still finishing. The list slotCheck just read is in the cache.
+      const mine = attempt ? (await upcomingBookings(Date.now())).find((b) => b.attempt === attempt) : undefined;
+      if (mine) return alreadyBooked(mine);
+      errors.slot = `That time is no longer open for a ${session.minutes}-minute session. Pick another.`;
+    }
   }
 
   const photos = await readPhotos(fd.getAll("photos") as File[]);
@@ -196,18 +233,15 @@ export async function requestBooking(_prev: FormState, fd: FormData): Promise<Fo
      every server instance. Nothing limited this form before: a script could
      post once per open time, empty the calendar, and have his mailbox send a
      confirmation to any address it chose (review, 2026-11-19). The list was
-     read fresh a moment ago by the time check, so this costs no second read. */
+     read fresh a moment ago by the time check, so this costs no second read.
+     Bookings sent together all pass this check, so it is made again after
+     the save, below. */
   const who = await caller();
+  // Another save of this same booking is not another booking.
+  const sameAttempt = (b: Booking) => attempt !== "" && b.attempt === attempt;
   if (!Object.keys(errors).length) {
     const now = Date.now();
-    const open = await upcomingBookings(now);
-    if (open.filter((b) => b.email.toLowerCase() === email.toLowerCase()).length >= BOOKING_LIMITS.perAddress) {
-      errors.email = "This address already has two calls booked. Reply to one of the confirmations to change it, or send us a message.";
-    } else if (open.filter((b) => b.ipHash === who && now - b.createdAt < 86_400_000).length >= BOOKING_LIMITS.perPlaceADay) {
-      errors.slot = "That is a lot of bookings from one place today. Send us a message and we'll sort it out.";
-    } else if (open.filter((b) => now - b.createdAt < 3_600_000).length >= BOOKING_LIMITS.anHour) {
-      errors.slot = "The calendar is taking a lot of requests right now. Try again in an hour, or send us a message.";
-    }
+    Object.assign(errors, overLimit((await upcomingBookings(now)).filter((b) => !sameAttempt(b)), email, who, now));
   }
 
   if (Object.keys(errors).length) return { status: "error", errors, values };
@@ -249,7 +283,7 @@ export async function requestBooking(_prev: FormState, fd: FormData): Promise<Fo
       attendeeEmail: email,
     });
   const ownerIcs = inviteWith(`${SITE.name} - ${session!.name} - ${name}`, brief);
-  const visitorIcs = inviteWith(`${SITE.name} - ${session!.name}`, `${session!.name}, ${session!.minutes} minutes, ${when}\nReference: ${ref}`);
+  const visitorIcs = growerInvite(ref, slot, session!.minutes, session!.name, email);
   const asAttachment = (ics: string): Attachment => ({
     filename: `${ref}.ics`,
     content: Buffer.from(ics, "utf8"),
@@ -276,6 +310,7 @@ export async function requestBooking(_prev: FormState, fd: FormData): Promise<Fo
     createdAt: Date.now(),
     ...(card ? { payByCard: true } : {}),
     ipHash: who,
+    ...(attempt ? { attempt } : {}),
   };
   /* A BOOKING THAT CANNOT BE SAVED IS REFUSED. It used to go ahead: both
      emails went out and the visitor saw a normal confirmation, but the time
@@ -307,25 +342,45 @@ export async function requestBooking(_prev: FormState, fd: FormData): Promise<Fo
      sides can trust, and "whoever sees the other steps back" cannot leave two
      standing. If each saw the other, both step back and the time is open
      again, which is why the sentence says to pick again and not that the time
-     has gone. If the records cannot be read, it steps back too. */
+     has gone. If the records cannot be read, it steps back too.
+
+     The same read checks the three limits, counting this booking. A burst
+     sent together all passed the check before the save: twelve from one
+     place were all booked against a limit of four (audit, 2026-11-28). The
+     rule is the same as for a clash, so a burst leaves none standing.
+
+     And it looks for this same booking saved by another send of it (see
+     `attempt`). A first send whose save was slow, and its resend, used to
+     keep each other out of this check, so both could stand: two records for
+     one time, two sets of email, two pay links (review, 2026-11-28). A twin
+     now counts like a clash, so whichever sees the other steps back and at
+     most one stands. The answer cannot say the twin is booked, because the
+     twin may be stepping back too. It asks the form to send once more,
+     marked a retry, which finds whichever one stands. */
   if (stored) {
-    let clash: boolean | null;
+    let others: Booking[] | null;
     try {
-      clash = (await clashesWith(record)).length > 0;
+      others = (await upcomingBookings(Date.now(), true, true)).filter((b) => b.ref !== ref);
     } catch (err) {
       console.error("[migas] a saved booking could not be checked against the others, so it was taken back", ref, err);
-      clash = null;
+      others = null;
     }
-    if (clash !== false) {
+    const twin = others?.some(sameAttempt) ?? false;
+    const rivals = (others ?? []).filter((b) => !sameAttempt(b));
+    const end = record.startMs + record.minutes * 60_000;
+    const clash = rivals.some((b) => b.startMs < end && record.startMs < b.startMs + b.minutes * 60_000);
+    const over = others ? overLimit(rivals, email, who, Date.now()) : {};
+    if (!others || twin || clash || Object.keys(over).length) {
       await deleteBooking(ref).catch((err) => console.error("[migas] a booking that was refused could not be removed; remove it on /admin", ref, err));
+      if (twin) return { status: "error", unsure: true, values };
       return {
         status: "error",
         values,
-        errors: {
-          slot: clash
-            ? "Someone else asked for that time at the same moment, so nothing was sent and the time is not held. Pick a time again."
-            : "We can't check the calendar right now, so nothing was sent. Try again in a minute.",
-        },
+        errors: !others
+          ? { slot: "We can't check the calendar right now, so nothing was sent. Try again in a minute." }
+          : clash
+            ? { slot: "Someone else asked for that time at the same moment, so nothing was sent and the time is not held. Pick a time again." }
+            : over,
       };
     }
   }
@@ -367,6 +422,8 @@ export async function requestBooking(_prev: FormState, fd: FormData): Promise<Fo
       "",
       // The link is this site's, and it works until the call is paid or removed.
       payUrl ? `Pay for the call here: ${payLink(ref)}` : "We'll confirm the time by reply and send an invoice to pay before the call.",
+      // The rule was only in a closed FAQ answer on the site.
+      `To move the call, reply to this email. ${MOVE_NOTICE}`,
       "",
       "We read your facility profile and photos before the call.",
       reminder ? "A reminder goes out the day before." : "",
@@ -406,6 +463,52 @@ export async function requestBooking(_prev: FormState, fd: FormData): Promise<Fo
 // Local, because importing the formatter from lib/site into a "use server" file for one
 // string is more indirection than the string is worth.
 const money = (n: number) => (n % 1 === 0 ? `$${n.toLocaleString("en-US")}` : `$${n.toFixed(2)}`);
+
+/** The limit, if any, that one more booking breaks, counted from the other
+ *  bookings on record. Empty when it is inside all three. */
+function overLimit(others: Booking[], email: string, who: string, now: number): Record<string, string> {
+  if (others.filter((b) => b.email.toLowerCase() === email.toLowerCase()).length >= BOOKING_LIMITS.perAddress) {
+    return { email: "This address already has two calls booked. Reply to one of the confirmations to change it, or send us a message." };
+  }
+  if (others.filter((b) => b.ipHash === who && now - b.createdAt < 86_400_000).length >= BOOKING_LIMITS.perPlaceADay) {
+    return { slot: "That is a lot of bookings from one place today. Send us a message and we'll sort it out." };
+  }
+  if (others.filter((b) => now - b.createdAt < 3_600_000).length >= BOOKING_LIMITS.anHour) {
+    return { slot: "The calendar is taking a lot of requests right now. Try again in an hour, or send us a message." };
+  }
+  return {};
+}
+
+/** The grower's invite. It carries nothing typed into the form; see requestBooking. */
+const growerInvite = (ref: string, slot: string, minutes: number, sessionName: string, email: string) =>
+  buildIcs({
+    uid: `${ref.toLowerCase()}@mi-gas.net`,
+    localStart: slot,
+    minutes,
+    title: `${SITE.name} - ${sessionName}`,
+    description: `${sessionName}, ${minutes} minutes, ${describeSlot(slot)}\nReference: ${ref}`,
+    attendeeEmail: email,
+  });
+
+/** The answer to a booking sent again that had arrived the first time. It is
+ *  the booking on record; nothing new is booked and nothing is sent. */
+function alreadyBooked(b: Booking): FormState {
+  const payUrl = b.payByCard && !b.paidAt && payConfigured() ? payPath(b.ref) : undefined;
+  return {
+    status: "done",
+    again: true,
+    reference: b.ref,
+    ics: icsDataUrl(growerInvite(b.ref, b.slot, b.minutes, b.sessionName, b.email)),
+    payUrl,
+    recorded: true,
+    mailOn: mailConfigured(),
+    summary: [
+      `${b.sessionName}, ${b.minutes} minutes`,
+      describeSlot(b.slot),
+      payUrl ? `${money(b.price)}, pay by card below` : `${money(b.price)}, invoiced before the call`,
+    ],
+  };
+}
 
 /* ── Co-management application ──────────────────────────────────────────────── */
 

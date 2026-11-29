@@ -50,6 +50,10 @@ export type Booking = {
   /** Set only when his booking email failed to send: the room's answers, kept here so they are not lost. /admin shows them. */
   brief?: string;
   mailFailed?: boolean;
+  /** The id the booking form's script gives one booking, so that sending it
+   *  again after a lost answer finds this record instead of booking twice.
+   *  Absent on bookings made with no script and on those saved before 2026-11-28. */
+  attempt?: string;
 };
 
 const PREFIX = "bookings/";
@@ -145,18 +149,6 @@ export async function bookingExists(ref: string): Promise<boolean> {
   if (!configured()) return false;
   const { list } = await import("@vercel/blob");
   return (await list({ prefix: pathFor(ref), limit: 1, ...blobTimeout() })).blobs.length > 0;
-}
-
-/**
- * The other bookings on record that overlap this one, read fresh. Called
- * straight after a booking is saved; see requestBooking for why. It throws
- * when the records cannot be read, because the caller must know, not guess.
- */
-export async function clashesWith(mine: Booking): Promise<Booking[]> {
-  const end = mine.startMs + mine.minutes * 60_000;
-  return (await upcomingBookings(Date.now(), true, true)).filter(
-    (b) => b.ref !== mine.ref && b.startMs < end && mine.startMs < b.startMs + b.minutes * 60_000,
-  );
 }
 
 export async function getBooking(ref: string): Promise<Booking | null> {
