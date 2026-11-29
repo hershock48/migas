@@ -24,6 +24,33 @@ html {
   scroll-behavior: smooth;
 }
 
+/* The header is sticky and 68px tall. Whatever the browser scrolls to in the page, an
+   anchor, a control reached with Tab or Shift+Tab, or a field a form sends you back
+   to, stops this far below the top so the header never covers it. Going back up with
+   Shift+Tab, "Book Full hour" and an FAQ question ended wholly under the header on a
+   phone (2026-11-28).
+   A margin on what the page holds, not scroll-padding-top on html. The padding does
+   the same for the page, but the header's own links sit in that top band all the
+   time, so each Tab stop in the header scrolled the page up half a screen. main is
+   listed itself for the skip link. :where() keeps this at zero specificity, so a
+   scroll-mt-* on an element replaces it and never adds to it. */
+:where(main),
+:where(main) :where([id], form, a[href], button, input, select, textarea, summary, [tabindex]),
+:where(footer) :where(a[href], button) {
+  scroll-margin-top: 5.5rem;
+}
+/* A text field also scrolls its caret into view, and a caret takes the page's padding
+   but no margin. With smooth scrolling the caret's scroll wins: going back up the
+   call-back form with Shift+Tab, Name stayed under the header. So while a field in the
+   page has focus, the page takes the padding and nothing in main a margin, or the two
+   would add up. These two rules outrank a scroll-mt-* class (the :focus counts). */
+html:has(:where(main) :where(input, select, textarea):focus) {
+  scroll-padding-top: 5.5rem;
+}
+html:has(:where(main) :where(input, select, textarea):focus) :where(main, main *) {
+  scroll-margin-top: 0;
+}
+
 body {
   @apply bg-ink text-bone font-sans antialiased;
   /* Ambient light, thrown from the top right — the same corner the hero sun occupies, so
@@ -44,12 +71,14 @@ h1, h2, h3 {
 }
 
 /* Focus is visible everywhere, and uses `edge`-family contrast rather than the
-   decorative `line` token, because a focus ring has to be findable. */
+   decorative `line` token, because a focus ring has to be findable. summary is here
+   because an FAQ question is focusable too: it got the browser's own 1px grey ring. */
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
+summary:focus-visible,
 [tabindex]:focus-visible {
   outline: 2px solid theme("colors.flare");
   outline-offset: 2px;
@@ -384,6 +413,24 @@ fieldset {
   }
 }
 
+/* Paused by the visitor, with the button by the sun (components/MotionToggle.tsx).
+   Only the endless loops stop. "Grow" keeps its one-shot entrance running: paused
+   before it finished, the word would hold invisible or half grown. The second value
+   is the fire flowing through the letters, where the fill is supported. */
+html[data-motion="paused"] .sun * {
+  animation-play-state: paused;
+}
+html[data-motion="paused"] .grow-letter {
+  animation-play-state: running, paused;
+}
+/* The button draws both of its states, and this shows the one that holds. The head
+   script sets data-motion before the first paint, so the icon and the name are right
+   before the button's own code has loaded. */
+html[data-motion="paused"] .motion-pause,
+html:not([data-motion="paused"]) .motion-play {
+  display: none;
+}
+
 /* ───────────────────────────────────────────────────────────────────────────
    Glazed Web studio credit — pairs with components/GlazedCredit.
    Everything is scoped to .gw-credit. The words inherit the footer's own colour
@@ -439,50 +486,6 @@ fieldset {
   .gw-credit-drips {
     transition-duration: 0s;
   }
-}
-
-/* ───────────────────────────────────────────────────────────────────────────
-   The wordmark. See components/Mark.tsx for what is his and what is not.
-
-   `currentColor`, deliberately: his mark is monochrome and takes its colour from
-   whatever it sits on — black over the sun on his own artwork, bone in this site's
-   navigation. A two-tone version was the first attempt and it invented a brand
-   decision he had not made.
-   ─────────────────────────────────────────────────────────────────────────── */
-.mg-mark {
-  display: inline-flex;
-  flex-direction: column;
-  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 800;
-  text-transform: uppercase;
-  /* Tight enough that the letters nearly touch, which is how his are set. */
-  letter-spacing: -0.055em;
-  /* Under 1 so the two rows can meet on a shared axis rather than sitting apart
-     with a leading gap between them. */
-  line-height: 0.74;
-  white-space: nowrap;
-}
-.mg-mark-row {
-  display: block;
-}
-/* The reflection. Measured off his logo: a vertical flip, not a 180° rotation — see
-   the numbers in Mark.tsx.
-
-   The two rows TOUCH and do not overlap, and that is measured too rather than
-   eyeballed. The row-ink profile of his lockup has two peaks with a clear dip
-   between them at 51% of the height, which is what abutting rows look like;
-   overlapping rows would show one merged band. A first attempt pulled the mirror up
-   by -0.06em and swallowed the bottoms of the letters above it.
-
-   At `line-height: 0.74` the line box is about one cap height, so consecutive rows
-   place their caps adjacent, and flipping the second puts its baseline at its own
-   top edge — the two baselines then meet with no extra margin at all. The lockup
-   comes out at 2.18:1 against his 2.40:1, and the remainder is a letterform
-   difference rather than a spacing one: his glyphs are squarer and wider than
-   anything in this build's type. Loosening the tracking to chase the number would
-   make it look LESS like his, because his letters nearly touch. */
-.mg-mark-flip {
-  transform: scaleY(-1);
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
@@ -846,8 +849,6 @@ fieldset {
   animation: sunSpotB 29s ease-in-out infinite;
 }
 
-/* Limb brightening, then the hard fall at the very edge. Two stops of gradient
-   doing the work of a rim light. */
 /* Limb brightening, drawn ON TOP of the disc. It has to be its own layer above
    rather than a stop in the base gradient, because the corona sits *behind* the
    disc and so cannot light its edge — without this the disc terminates in its own
@@ -1033,31 +1034,9 @@ fieldset {
   100% { opacity: 0.42; }
 }
 
-/* ── Flames, embers and prominences ──────────────────────────────────────── */
-
-
-
-
-
-/* Half the tongues and half the embers on a phone. Thirty animated nodes is fine
-   on a laptop and is not what a mid-range Android should be spending a frame on;
-   at that size the sun is also a third of the width, so the missing ones are not
-   missed. */
+/* A phone draws two of the three flame layers. The embers and the spicule fringe this
+   block used to thin on a phone are gone from the sun altogether. */
 @media (max-width: 640px) {
-  /* Halve the animated nodes on a phone. The embers drop every other one, which is fine
-     because they are scattered points and nobody counts them.
-
-     THE FRINGE CANNOT BE THINNED THAT WAY. Hiding every other cluster leaves 12 tufts on a
-     30 deg pitch against 20.5 deg of coverage, which is 9.5 deg of bare limb between each
-     one -- the clumping the coverage ratio was set to prevent, reintroduced on the devices
-     least able to hide it. Dropping the long sparse population instead halves both the
-     nodes and the blades while the ring stays continuous, and the 480 that remain sit 1.22
-     device px apart on a 187px sun, which is TIGHTER than the 1.83px of all 960 on a 560px
-     one. Denser and cheaper at the same time. The fringe also comes out shorter, which is
-     what it wants at a third the width. */
-  /* Nothing left to thin here. This used to hide every other ember and half the spicule
-     fringe; both are gone, and the flame field's cost is three background layers rather
-     than hundreds of nodes, so there is nothing per-element to drop. */
   .sun-flame-fx.ff-3 {
     display: none;
   }
@@ -1142,11 +1121,6 @@ fieldset {
     opacity: 0.85;
   }
 }
-
-/* Mostly nothing, then an arc, then nothing. The long dead stretch is the point:
-   a prominence that fires every three seconds is a logo animation, one that
-   fires twice a minute is a star. Ends at opacity 0 so a frozen frame shows a
-   clean limb. */
 
 /* ───────────────────────────────────────────────────────────────────────────
    The feed rig. See components/FeedRig.tsx for what it is and why it exists.
@@ -1488,7 +1462,7 @@ details[open] > :not(summary) {
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
-   Link preview card — the source frame for public/og.png, rendered by app/og-card
+   Link preview card: the source frame for public/og.jpg, rendered by app/og-card
    and screenshotted at exactly 1200x630. Absolute positioning throughout, because
    the output is one fixed-size picture rather than a responsive layout.
    ─────────────────────────────────────────────────────────────────────────── */

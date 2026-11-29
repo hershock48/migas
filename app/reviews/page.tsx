@@ -2,13 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ReviewCard } from "@/components/cards";
-import { REVIEWS } from "@/lib/site";
+import { HAS_REVIEWS, REVIEWS, SITE } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Reviews",
-  description:
-    "Reviews from growers who have worked with MI Gas.",
-};
+// Until a real review exists this address is a 404 (below), and it was titled
+// "Reviews" with a description of reviews that are not there.
+export const metadata: Metadata = HAS_REVIEWS
+  ? {
+      title: "Reviews",
+      description:
+        "Reviews from growers who have worked with MI Gas.",
+    }
+  : { title: { absolute: `Page not found - ${SITE.name}` } };
 
 /**
  * Reviews, as text.
@@ -19,8 +23,9 @@ export const metadata: Metadata = {
  * right page. Transcribing them is an hour of somebody's time and it is the highest-return
  * hour on the whole project.
  *
- * The cards below render as visible empty slots until real text exists, because inventing
- * a testimonial is not a placeholder, it is a lie with a name attached.
+ * Only real quotes are shown (`real` below, which is the only thing keeping a
+ * PLACEHOLDER off the page), and until there is one the page is a 404. Inventing a
+ * testimonial to fill the grid would be a lie with a name attached.
  */
 export default function Reviews() {
   const real = REVIEWS.filter((r) => !r.quote.startsWith("PLACEHOLDER"));

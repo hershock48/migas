@@ -1,10 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // 75 is next/image's default. 60 is the three room photos on the home page (the note
-  // there says why). Next 15 only warns about a quality missing from this list; Next 16
-  // refuses it, and those photos would stop loading on the upgrade.
-  images: { qualities: [60, 75] },
+  // AVIF first, for every browser that takes it, and WebP for the rest. A 390px phone at
+  // 3x pulled 729KB of images on the home page as WebP only. One quality for every
+  // photo, next/image's default 75, which Next encodes as AVIF 47: the room photos were
+  // at 60, and AVIF at that (38) smeared the frost on the buds. Next 16 refuses a
+  // quality missing from this list, so a new one has to be added here.
+  images: { formats: ["image/avif", "image/webp"], qualities: [75] },
 
   experimental: {
     // Photos of a sick canopy come off a phone at 3–8 MB each, and a serverless
@@ -37,7 +39,7 @@ const nextConfig: NextConfig = {
   // so the logo took a visitor out of the site and into the pitch, and its prefetch
   // logged a 404 on every page. Found 2026-11-27. Home links go through
   // components/HomeLink.tsx, which sends them to /demo on this host. The host name
-  // below has to match PITCH_HOST in lib/site.ts.
+  // below has to match PITCH_HOST in lib/pitch.ts.
   //
   // Delete this block and public/pitch/migas the day they sign or pass.
   async rewrites() {
@@ -66,8 +68,9 @@ const nextConfig: NextConfig = {
 
   // This build is a pitch, not the client's live site. Until MI Gas signs, every
   // path must stay out of the index: it is a full copy of their content and must
-  // never compete with mi-gas.net for their own name. Delete this block on the day
-  // it becomes their real site, and not before.
+  // never compete with mi-gas.net for their own name. Delete the X-Robots-Tag entry
+  // below on the day it becomes their real site, and not before. The second entry
+  // holds the three security headers and stays.
   async headers() {
     return [
       { source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },

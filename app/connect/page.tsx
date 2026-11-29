@@ -28,8 +28,6 @@ const CHANNELS = [
   {
     name: "Instagram",
     href: SITE.instagram,
-    // Worth knowing and easy to lose: his own site links the lowercase handle, which
-    // 403s. The capital M is the working one, and it lives in lib/site.ts.
     label: "Photos from our rooms, run after run.",
   },
 ];
@@ -60,9 +58,10 @@ export default function Connect() {
         <div className="reveal">
           <div className="card p-7 sm:p-9">
             <h2 className="text-2xl text-bone">Ask a question</h2>
+            {/* It went on: for example "Does the veg guide cover coco?", a question,
+                one line above the Topic field's own examples. */}
             <p className="mt-3 text-[15px] leading-relaxed text-muted">
-              Adding a topic helps us answer faster, for example &ldquo;Does the veg guide
-              cover coco?&rdquo;
+              Adding a topic helps us answer faster.
             </p>
             <MiniForm
               className="mt-7"
@@ -77,7 +76,8 @@ export default function Connect() {
                   id: "message",
                   label: "What do you need?",
                   type: "textarea",
-                  placeholder: "Numbers and photos of the room help.",
+                  // Not "and photos": this form takes none. The booking form does.
+                  placeholder: "Numbers from the room help, like runoff EC and pH.",
                   required: true,
                   wide: true,
                 },

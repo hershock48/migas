@@ -11,16 +11,17 @@
  *   - Merch sales are off the site. MERCH is gone with the /shop page.
  *   - The site stops selling the guides. GUIDES and BUNDLE are gone with /guides;
  *     the Patreon is advertised instead of undercut. See PATREON below.
- *   - Consulting is $250 per hour, his number, stated on the call. RATE below.
+ *   - Consulting is $250 per hour, his number, stated on the call. His email of
+ *     2026-11-04 replaced it with two prices, in SESSIONS below.
  *   - A new co-management offer, his whole outline, in COMANAGEMENT below.
  *   - Booking should adjust easily and land on his phone calendar. That work lives
  *     in lib/availability.ts and app/admin, not here.
  *
  * WHAT IS REAL AND WHAT IS NOT. Anything marked PLACEHOLDER was invented or inferred
  * and has to be confirmed before this goes live. The social links were read off
- * mi-gas.net directly and are his. The hourly rate and the co-management terms are
- * his, from the call. The 30 and 90 minute prices are arithmetic on his rate rather
- * than numbers he spoke, and are flagged where they are set.
+ * mi-gas.net directly and are his. The session prices are his, from his email of
+ * 2026-11-04, and the co-management terms are his, from the call and his November
+ * planning notes.
  *
  * ── HOUSE VOICE ──────────────────────────────────────────────────────────────────────
  * Measured against his own site, because "does it match?" deserves a count rather than an
@@ -81,15 +82,9 @@
  */
 export const COMANAGEMENT_LIVE = false;
 
-/**
- * THE TEST ADDRESS. On this host the root is the proposal and the site itself
- * is under /demo. next.config.ts does the split and has to name the same host;
- * it cannot import this file, so the two are kept in step by hand.
- * components/HomeLink.tsx reads these so the logo stays inside the site. Both
- * go away with the rest of the pitch scaffolding.
- */
-export const PITCH_HOST = "migas.glazedweb.com";
-export const PITCH_HOME = "/demo";
+/** The test address and the site's home on it. They live in lib/pitch.ts, which
+ *  says why. */
+export { PITCH_HOME, PITCH_HOST } from "./pitch";
 
 export const SITE = {
   name: "MI Gas",
@@ -137,8 +132,8 @@ export const SITE = {
   /** Their current Squarespace site. Referenced where we mean "their existing site",
    *  never as this build's own address. */
   liveSite: "https://mi-gas.net",
-  patreon: "https://www.patreon.com/Mi_gas_",
   // Note the capital M. His own site links to the lowercase form, which 403s.
+  patreon: "https://www.patreon.com/Mi_gas_",
   instagram: "https://instagram.com/mi_gas_2.0",
   // PLACEHOLDER. The homepage claims "director of Michigan's top licensed cannabis
   // facility" and never names it. Naming it is the strongest credibility asset he
@@ -197,20 +192,7 @@ export const PATREON = {
 } as const;
 
 /**
- * CONSULTING. The rate is his: $250 per hour, stated on the 2026-08-27 call. That
- * retires the "all placeholder" era this block spent its first two weeks in.
- *
- * The three lengths survive because a run in trouble and a facility writing SOPs do
- * not need the same hour. Each price is derived from RATE rather than typed, so the
- * day he moves the rate every card moves with it.
- *
- * ONE DERIVATION TO CONFIRM WITH HIM. He said "$250 per hour". The 30 minute call at
- * $125 and the 90 at $375 are pro-rata arithmetic on that sentence, not prices he
- * spoke. If he would rather hold a one-hour minimum, delete the 30-minute session and
- * nothing else changes.
- */
-/**
- * Two lengths, two prices, his numbers from the 2026-11-04 email: a half hour
+ * CONSULTING. Two lengths, two prices, his numbers from the 2026-11-04 email: a half hour
  * at $250, a full hour at $400. Not pro-rata (the hour is less than twice the
  * half), so each price is written, not derived. The 90-minute facility call
  * is gone with the email's two-option list.
@@ -428,9 +410,9 @@ export const COMANAGEMENT = {
 
 /**
  * The co-management FAQ: what a licensed operation asks before letting outsiders
- * steer its rooms. Same convention as FAQ below — the answers only he can give are
- * marked PLACEHOLDER and render as drafts addressed to him, because the questions
- * get asked whether or not the page answers them.
+ * steer its rooms. Same convention as FAQ below: an answer only he can give is
+ * marked PLACEHOLDER, and components/Faq.tsx leaves that question off the page
+ * until the answer is written.
  */
 export const COMANAGE_FAQ = [
   {
@@ -463,8 +445,9 @@ export const COMANAGE_FAQ = [
  * The co-management application, from Kevin's notes of the same call: "enter in a
  * bunch of info about their grow and what they're looking for to become a client."
  * This is that form's question list, and like INTAKE above, the questions ARE the
- * product: light count and sensor platform are the two facts that price a room and
- * qualify it, so the application collects exactly what the first call needs.
+ * product: flower rooms and lights set the tier, the higher of the two, and the
+ * sensor platform qualifies the room, so the application collects exactly what the
+ * first call needs. It asked for lights only until 2026-11-28.
  *
  * CAPTURE, DO NOT WALL. The sensor list deliberately includes the answers that fail
  * the stated conditions (TrolMaster, none yet). The page says the conditions plainly;
@@ -488,10 +471,17 @@ export const COMANAGE_APPLY = [
     required: true,
   },
   {
+    id: "rooms",
+    label: "How many flower rooms?",
+    type: "text",
+    placeholder: "e.g. 2",
+    required: true,
+  },
+  {
     id: "lights",
     label: "How many lights?",
     type: "text",
-    placeholder: "e.g. 120, across two flower rooms",
+    placeholder: "e.g. 120",
     required: true,
   },
   {
@@ -690,9 +680,10 @@ export const REVIEWS = [
  * public, and all three lines above are his, not ours. See
  * glaze/clients/migas-voice.md in the glazedweb repo for the sourcing.
  *
- * "Licensed" came out because the hero paragraph and the meta description both
- * already say licensed Michigan facility. Three times on one page is the
- * repetition rule, and a strip is worth more carrying something the hero cannot.
+ * "Licensed" came out when the hero paragraph and the meta description both said
+ * licensed Michigan facility. Three times on one page is the repetition rule, and
+ * a strip is worth more carrying something the hero cannot. His wording of
+ * 2026-11-27 replaced that hero paragraph, so only the meta description says it now.
  *
  * ALL THREE ARE PLACEHOLDER UNTIL HE CONFIRMS THEM. The +25-30% and the operating
  * history come from posts of a particular date and those numbers move. Ask him
@@ -717,9 +708,10 @@ export const CREDS = [
 ];
 
 /**
- * Numbers on the hero diagram. PLACEHOLDER, and of everything invented in this build
- * these are the ones that would embarrass him fastest: a specific runoff target on a
- * consultant's homepage reads as his recommendation. They are illustrative only, they
+ * Numbers on the fertigation diagram (components/FeedRig.tsx, on /co-management).
+ * PLACEHOLDER, and of everything invented in this build these are the ones that would
+ * embarrass him fastest: a specific runoff target on a consultant's page reads as his
+ * recommendation. They are illustrative only, they
  * live here so they are one edit, and they either come from him or the labels go
  * generic before launch.
  */
@@ -737,28 +729,11 @@ export const DIAGRAM = {
 };
 
 /**
- * AVAILABILITY — PLACEHOLDER, every field.
- *
- * These windows are a plausible shape for a working facility director, not his
- * calendar. Two honest notes about what this is and is not:
- *
- * Slots are generated from these windows in lib/slots.ts and rendered as real radio
- * inputs, so the booking form works with JavaScript switched off. What it does NOT do
- * is know whether a slot is already taken, sync to his calendar, or handle two people
- * submitting the same slot four seconds apart. That is a live-availability problem,
- * and hand-writing it is how you end up double-booked at 9am on a Tuesday. The seam
- * is in lib/slots.ts and the README says exactly where a calendar feed plugs in.
- *
- * Times are shown in one timezone, labelled, rather than guessed from the visitor's
- * browser. A wrong timezone is a missed call.
- */
-/**
  * THE LINK PREVIEW IMAGE, in one place, because Next does NOT deep-merge `openGraph`.
- * A page that defines its own openGraph REPLACES the parent's object rather than adding to
- * it, so the five guide pages — which set their own title and description, and are the
- * pages most likely to actually get pasted to somebody, since they are the products —
- * emitted no og:image at all while every other route had one. Verified in the served HTML
- * before and after. Spread this into any openGraph block instead of restating it.
+ * A page that defines its own openGraph REPLACES the parent's object rather than adding
+ * to it, so a page that sets its own title there and leaves out the image is shared
+ * with no picture. The retired guide pages did exactly that. Spread this into any
+ * openGraph block instead of restating it.
  */
 export const OG_IMAGE = {
   url: "/og.jpg",
@@ -767,6 +742,19 @@ export const OG_IMAGE = {
   alt: "The MI Gas mark over a burning sun, with the words Grow with us",
 } as const;
 
+/**
+ * AVAILABILITY: the defaults. lib/availability.ts lays the hours saved on /admin (one
+ * JSON document in the Blob store) over these, and he saved his own there on the call
+ * of 2026-11-22. These windows are a plausible shape for a working facility director,
+ * not his calendar.
+ *
+ * Slots are generated in lib/slots.ts and rendered as real radio inputs, so the booking
+ * form works with JavaScript switched off. Booked calls and his calendar feed
+ * (lib/busy.ts) take times off the grid. The README's booking section has the rest.
+ *
+ * Times are shown in one timezone, labelled, rather than guessed from the visitor's
+ * browser. A wrong timezone is a missed call.
+ */
 export const AVAILABILITY = {
   timeZone: "America/Detroit",
   timeZoneLabel: "Eastern (Michigan)",
@@ -819,9 +807,9 @@ export const PROCESS = [
 ];
 
 /**
- * FAQ. Four of these are answers only he can give, marked so. They are written out
- * anyway because the questions get asked whether or not the site answers them, and an
- * empty FAQ is worse than a draft one.
+ * FAQ, on /consulting. An answer only he can give is marked PLACEHOLDER, and
+ * components/Faq.tsx leaves that question off the page until it is written. Every
+ * answer below is written.
  */
 export const FAQ = [
   {
@@ -829,8 +817,8 @@ export const FAQ = [
     // PLACEHOLDER. Genuinely unresolved and not a detail: Stripe's published
     // restricted-business list prohibits "Courses and information on cultivating
     // marijuana", and Calendly, Acuity and Setmore all settle through Stripe, Square
-    // or PayPal. This is the single biggest open question on the build and the reason
-    // the booking flow deliberately stops before taking a card.
+    // or PayPal. This is the single biggest open question on the build. The card step
+    // is built (lib/pay.ts) and stays off until he settles who processes his payments.
     // Two answers, because which one is true depends on whether the card step is on
     // (STRIPE_SECRET_KEY). The page picks; see app/consulting/page.tsx. The old single
     // answer covered both with "if the card step is not showing", which asked the visitor
@@ -876,8 +864,8 @@ export const NAV = [
   { href: "/connect", label: "Connect" },
 ].filter((i) => COMANAGEMENT_LIVE || i.href !== "/co-management");
 
-/** True once REVIEWS holds a real quote. Until then the Reviews page is a page of
- *  placeholders, so the header and the 404 leave it out (the footer keeps it). */
+/** True once REVIEWS holds a real quote. Until then /reviews is a 404, and the header,
+ *  the footer and the 404 page leave it out. */
 export const HAS_REVIEWS = REVIEWS.some((r) => !r.quote.startsWith("PLACEHOLDER"));
 
 export const money = (n: number) =>

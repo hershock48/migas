@@ -812,7 +812,8 @@ an `X-Robots-Tag` header says `noindex` is still noindexed, and that is hard to 
 outside.
 
 1. `app/robots.ts` — allow `/`, add `sitemap`
-2. `next.config.ts` — delete the `headers()` block
+2. `next.config.ts`: in `headers()`, delete the `X-Robots-Tag` entry. The three security
+   headers stay.
 3. `app/layout.tsx` — delete `robots` from the `metadata` export
 
 `/admin` carries its own page-level noindex and keeps it; it is not a page a visitor
@@ -828,7 +829,6 @@ should ever find from a search result. `/agreement` is a 308 to the studio page 
   `app/co-management/page.tsx`, and the address printed on the one-pager). Drop the `/demo`.
 - `rewrites()` in `next.config.ts` and `public/pitch/migas` are the proposal at the host
   root. Remove both, or the studio host keeps serving it.
-- In `headers()` delete only the `X-Robots-Tag` line. The three security headers stay.
 - There is no `alternates.canonical` and no `app/sitemap.ts`. Add both, and either detach
   the old host or redirect it, or it serves an indexable duplicate.
 - `mi-gas.net/reviews` is a real address on his current site. Here it is a page of

@@ -4,7 +4,8 @@ import "./globals.css";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import Reveal from "@/components/Reveal";
-import { COMANAGEMENT_LIVE, OG_IMAGE, SITE } from "@/lib/site";
+import { Graffiti } from "@/components/brand";
+import { COMANAGEMENT_LIVE, HAS_REVIEWS, NAV, OG_IMAGE, SITE } from "@/lib/site";
 
 /**
  * Two faces, and only two.
@@ -114,7 +115,11 @@ function StructuredData() {
       "@id": `${SITE.url}/#business`,
       name: SITE.name,
       description: SITE.tagline,
-      areaServed: { "@type": "State", name: SITE.region },
+      // The country, as on the two Service nodes below: calls are remote and the site
+      // says the rooms can be anywhere. It said Michigan only, beside an FAQ answering
+      // yes to rooms outside Michigan. Michigan is still stated, as where it is based.
+      areaServed: { "@type": "Country", name: "US" },
+      address: { "@type": "PostalAddress", addressRegion: SITE.region, addressCountry: "US" },
       url: SITE.url,
       sameAs: [SITE.patreon, SITE.instagram],
       ...(SITE.email && !SITE.email.startsWith("PLACEHOLDER") ? { email: SITE.email } : {}),
@@ -153,7 +158,18 @@ function StructuredData() {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable}`}>
+    // suppressHydrationWarning: the script below may add data-motion to <html> before
+    // React hydrates it.
+    <html lang="en" className={`${display.variable} ${sans.variable}`} suppressHydrationWarning>
+      <head>
+        {/* A visitor who paused the home page's motion (components/MotionToggle.tsx)
+            gets it paused before the first paint, not once the page's code has loaded. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("mg-motion")==="paused")document.documentElement.dataset.motion="paused"}catch(e){}`,
+          }}
+        />
+      </head>
       <body>
         {/* First focusable thing on the page. The live site has no skip link, so a
             keyboard visitor tabs the whole navigation on every page. */}
@@ -163,7 +179,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
-        <Nav />
+        {/* Worked out here, on the server, and handed to Nav: see the note there.
+            Reviews leaves the header while every review is a placeholder, and comes
+            back by itself with the first real quote in REVIEWS. The mark is rendered
+            here, so its path data travels in the HTML rather than as JavaScript. */}
+        <Nav items={NAV.filter((i) => i.href !== "/reviews" || HAS_REVIEWS)} logo={<Graffiti className="h-10 w-auto" />} />
         <main id="main">{children}</main>
         <Footer />
         <Reveal />

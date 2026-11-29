@@ -23,8 +23,9 @@ import type { MetadataRoute } from "next";
  * he sends it; a rule that forbids the fetch is the first thing standing in the way.
  *
  * ON LAUNCH DAY the remaining two come off together, and neither works alone:
- *   1. the X-Robots-Tag header in next.config.ts — delete that headers() block
- *   2. `robots` in the metadata export in app/layout.tsx — delete it
+ *   1. the X-Robots-Tag header in next.config.ts: in headers(), delete the X-Robots-Tag
+ *      entry. The three security headers beside it stay.
+ *   2. `robots` in the metadata export in app/layout.tsx: delete it
  * Add `sitemap` here at the same time. A robots.txt that allows crawling while an
  * X-Robots-Tag says noindex is still noindexed, and that is a genuinely hard thing to
  * notice from the outside — which is the whole reason this note lists all of them.

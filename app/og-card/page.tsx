@@ -5,7 +5,7 @@ import { Graffiti } from "@/components/brand";
 export const metadata = { robots: { index: false, follow: false } };
 
 /**
- * THE SOURCE FRAME FOR public/og.png — the picture that shows up when the link is pasted
+ * THE SOURCE FRAME FOR public/og.jpg: the picture that shows up when the link is pasted
  * into a text, a Slack channel or anywhere else that reads Open Graph tags. Not a page
  * anybody visits. It exists so the card is generated from the real <Sun> and the real
  * traced mark rather than drawn a second time in an image editor, which is how a brand

@@ -116,7 +116,9 @@ export default function OnePager() {
             Price breakdown
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-ink/75">{COMANAGEMENT.rule}</p>
-          <div className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink/20 bg-ink/20 sm:grid-cols-4">
+          {/* One column under 360px: two across, "$8,000+/mo" and "PROFESSIONAL" were
+              cut off at 320 (97px and 93px of text in a 75px cell). */}
+          <div className="mt-3 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-ink/20 bg-ink/20 min-[360px]:grid-cols-2 sm:grid-cols-4">
             {COMANAGEMENT.tiers.map((t) => (
               <div key={t.name} className="bg-bone px-4 py-3">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/60">{t.name}</p>

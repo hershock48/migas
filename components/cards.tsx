@@ -51,15 +51,15 @@ export function SessionCard({
 }
 
 /**
- * A review, or the shape of one.
+ * A review, as text.
  *
- * The live site publishes all six of its reviews as image files — R1.png to R6.png —
+ * The live site publishes all six of its reviews as image files (R1.png to R6.png),
  * so the text is invisible to Google, invisible to a screen reader, and unreadable by
  * anyone auditing the site. For a consultant that is the product being hidden.
  *
- * Rather than invent testimonials to fill the grid, a card whose quote is still a
- * placeholder renders as an obvious empty slot. The layout is demonstrable, nobody is
- * quoted saying something they did not say, and the gap doubles as the request.
+ * Only real quotes reach this card: app/reviews/page.tsx leaves out every REVIEWS entry
+ * still marked PLACEHOLDER, and the page is a 404 until one is real. It used to draw a
+ * placeholder as a dashed "To supply" box addressed to him.
  */
 export function ReviewCard({
   quote,
@@ -70,21 +70,6 @@ export function ReviewCard({
   who: string;
   context?: string;
 }) {
-  const pending = quote.startsWith("PLACEHOLDER");
-  if (pending) {
-    return (
-      <figure className="flex flex-col rounded-xl2 border border-dashed border-edge/70 bg-ink-panel/40 p-6">
-        <p className="eyebrow">To supply</p>
-        <blockquote className="mt-3 flex-1 text-sm leading-relaxed text-muted">
-          A review goes here as text. The six on your current site are images, so search
-          engines and screen readers can&rsquo;t read them.
-        </blockquote>
-        <figcaption className="mt-4 text-xs text-muted/80">
-          Copy it from the review image, with whatever name the reviewer agreed to.
-        </figcaption>
-      </figure>
-    );
-  }
   return (
     <figure className="card flex flex-col p-6">
       <blockquote className="flex-1 text-[15px] leading-relaxed text-bone">

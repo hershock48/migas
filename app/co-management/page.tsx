@@ -132,15 +132,9 @@ export default function CoManagement() {
                 </div>
               ))}
             </dl>
-            {/* Same dashed note as the home strip, shorter: these figures are his, from
-                dated posts, and go live only once he confirms they still hold. */}
-            <div className="reveal mt-6 rounded-xl2 border border-dashed border-edge/70 bg-ink-panel/40 p-5">
-              <p className="eyebrow">Your figures, needing a re-check</p>
-              <p className="mt-2 text-[15px] leading-relaxed text-muted">
-                These are the same three as on the home page. The posts they come from are
-                dated, so please confirm the numbers still hold before launch.
-              </p>
-            </div>
+            {/* A dashed box here asked him to re-check these three figures: a note to
+                the owner on a page his customers will read. The ask is still open and
+                stays where it is recorded, on CREDS in lib/site.ts. */}
           </div>
           <div className="reveal overflow-hidden rounded-xl2 border border-line">
             <Image
@@ -202,7 +196,7 @@ export default function CoManagement() {
       </section>
 
       {/* ── Conditions ───────────────────────────────────────────────────────── */}
-      <section id="conditions" className="wrap mt-24 scroll-mt-24 sm:mt-32">
+      <section id="conditions" className="wrap mt-24 sm:mt-32">
         <div className="reveal max-w-2xl">
           <p className="eyebrow">The conditions</p>
           <h2 className="mt-4 text-3xl sm:text-4xl">What your room has to bring</h2>
@@ -227,7 +221,7 @@ export default function CoManagement() {
           on purpose: a facility that reaches this form has read what the room has to
           bring, and the sensor answer here still accepts the disqualifying options —
           see the capture-not-wall note on COMANAGE_APPLY in lib/site.ts. */}
-      <section id="apply" className="wrap mt-24 scroll-mt-24 sm:mt-32">
+      <section id="apply" className="wrap mt-24 sm:mt-32">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16">
           {/* Sticky on desktop: the form beside it is about 1,000px tall, and the intro
               ended halfway down, leaving a blank column the rest of the way. */}
@@ -235,8 +229,8 @@ export default function CoManagement() {
             <p className="eyebrow">Apply</p>
             <h2 className="mt-4 text-3xl sm:text-4xl">Tell us about the room</h2>
             <p className="mt-4 text-lg leading-relaxed text-muted">
-              Your light count and sensors set the price, and the rest helps us plan the
-              first call. We&rsquo;ll read it and get back to you with a call, your tier and
+              Your flower rooms and your lights set the tier, and the rest helps us plan
+              the first call. We&rsquo;ll read it and get back to you with a call, your tier and
               a start date, or tell you why it isn&rsquo;t a fit yet.
             </p>
             <p className="mt-4 text-sm leading-relaxed text-muted">
@@ -299,8 +293,8 @@ export default function CoManagement() {
           <p className="eyebrow">Start with a call</p>
           <h2 className="mt-4 text-3xl sm:text-4xl">The first call sets your tier</h2>
           <p className="mt-4 text-lg leading-relaxed text-muted">
-            Bring your light count, your sensors, your media, and where you think the room
-            is losing money. By the end of the call you&rsquo;ll know your tier and a start
+            Bring your room and light counts, your sensors, your media, and where you think
+            the room is losing money. By the end of the call you&rsquo;ll know your tier and a start
             date, or why it isn&rsquo;t a fit yet.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-3">

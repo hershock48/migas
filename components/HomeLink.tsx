@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ComponentProps } from "react";
-import { PITCH_HOME, PITCH_HOST } from "@/lib/site";
+// lib/pitch.ts, not lib/site.ts: this is client code on every page (see that file).
+import { PITCH_HOME, PITCH_HOST } from "@/lib/pitch";
 
 /**
  * A link to this site's home page that still lands on it on the test address.

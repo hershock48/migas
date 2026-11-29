@@ -142,13 +142,3 @@ export default function Sun({ className = "" }: { className?: string }) {
     </div>
   );
 }
-
-/* ── Placement and timing ─────────────────────────────────────────────────────────────
-   Derived from the index rather than random, so the server and the client agree — a
-   Math.random() here would hydrate to different values than it rendered with, and React
-   would either warn or quietly keep the server's. The moduli are chosen not to share
-   factors with the element counts, which is what stops the pattern lining back up into
-   something the eye can catch.
-   ─────────────────────────────────────────────────────────────────────────────────── */
-
-

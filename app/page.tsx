@@ -1,8 +1,9 @@
 import Link from "next/link";
-import Image from "next/image";
-import { preload } from "react-dom";
+import Photo from "@/components/Photo";
 import type { Metadata } from "next";
 import Sun from "@/components/Sun";
+import MotionToggle from "@/components/MotionToggle";
+import SunPreload from "@/components/SunPreload";
 import roomBench from "@/public/assets/rooms/bench.webp";
 import roomCanopy from "@/public/assets/rooms/canopy.webp";
 import roomCola from "@/public/assets/rooms/cola.webp";
@@ -50,20 +51,26 @@ export const metadata: Metadata = {
  * metadata dropped (no GPS was present; a licensed facility's location is still not
  * something to ship by accident). The alt text describes what is in the frame and
  * claims nothing about which run, strain or week it is, because we do not know.
+ *
+ * THE FIRST IS THE ONE A PHONE SEES, so it is not one of the Instagram tiles'
+ * photographs. It was flower-rows, which is also the fourth tile, so a phone showed
+ * the same picture twice, described two ways (2026-11-28). From a tablet up all three
+ * show and flower-rows still repeats as that tile: there are six room photographs for
+ * seven places, and the repeat goes when his own four Instagram pictures arrive.
  */
 const ROOMS = [
-  { src: flowerRows, alt: "A flower room in late flower: rows of frosted colas under LED light bars, trellis posts down each bed." },
-  { src: flowerAisle, alt: "The same kind of room seen down the aisle, the canopy level from bed to bed." },
+  { src: flowerAisle, alt: "A flower room in late flower seen down the aisle, the canopy level from bed to bed." },
   { src: flowerDepth, alt: "A long bed of flowering plants in the trellis net, the far end of the room out of focus." },
+  { src: flowerRows, alt: "Rows of frosted colas under LED light bars, trellis posts down each bed." },
 ];
 
 export default function Home() {
   /* THE LCP IS A CSS BACKGROUND, SO THE BROWSER FINDS IT LATE. On a throttled phone the
      largest paint on this page is the sun's flame layer, and its texture is a
      background-image in globals.css: nothing requests it until the stylesheet has
-     arrived and been parsed, about 540ms in on the perf-check profile. This hint puts it
-     in the head, so it starts with the fonts. Home only, because the sun is only here. */
-  preload("/noise/plasma-a.webp", { as: "image", fetchPriority: "high" });
+     arrived and been parsed, about 540ms in on the perf-check profile. <SunPreload />
+     below puts a hint in the head, so it starts with the fonts. Home only, because the
+     sun is only here; components/SunPreload.tsx says why it is not preload() here. */
   // One photograph per Instagram tile, in the order of INSTAGRAM_POSTS. A post with
   // no photograph here would hand next/image nothing and take the page down, so the
   // two lists must stay the same length.
@@ -94,15 +101,19 @@ export default function Home() {
   ];
   return (
     <>
+      <SunPreload />
       {/* ── 1. Intro ──────────────────────────────────────────────────────── */}
       <section className="relative isolate overflow-hidden">
         {/* pb-24 / sm:pb-32: below lg the sun sits in the flow at the foot of this
             section, and its glow reaches 34% of its width past the disc (the corona's
             inset in globals.css). With pb-4 the section's overflow-hidden cut the glow
             16px under the disc at 390px and 66px short at 320px, a hard straight edge
-            across the screen. Measured 2026-11-11; the padding is the overhang. */}
-        <div className="wrap relative grid gap-10 pb-24 pt-14 sm:gap-14 sm:pb-32 sm:pt-20 lg:min-h-[640px] lg:grid-cols-[1.05fr_minmax(0,0.95fr)] lg:items-center lg:gap-16 lg:pb-4 print:pb-4">
-          <div className="reveal relative z-10">
+            across the screen. Measured 2026-11-11; the padding is the overhang.
+            lg:pointer-events-none, with auto back on the text: from lg the sun sits
+            behind this box (-z-10), and the box, empty as it is there, caught every tap
+            meant for the pause button in the sun's corner. */}
+        <div className="wrap relative grid gap-10 pb-24 pt-14 sm:gap-14 sm:pb-32 sm:pt-20 lg:pointer-events-none lg:min-h-[640px] lg:grid-cols-[1.05fr_minmax(0,0.95fr)] lg:items-center lg:gap-16 lg:pb-4 print:pb-4">
+          <div className="reveal pointer-events-auto relative z-10">
             {/* His words, 2026-11-27 note. It was "Michigan · Indoor cultivators worldwide". */}
             <p className="eyebrow">Optimizing commercial cultivation since 2012</p>
             <h1 aria-label="Grow with us" className="mt-5 text-[2.6rem] leading-[1.02] sm:text-6xl lg:text-[4.2rem]">
@@ -150,6 +161,11 @@ export default function Home() {
               className="pointer-events-none absolute inset-x-[-40%] bottom-full h-[200px] bg-[linear-gradient(to_bottom,#060403_0%,#060403_66%,rgba(6,4,3,0.6)_84%,transparent_100%)] lg:hidden"
             />
             <MirrorLockup className="absolute left-1/2 top-[47%] h-auto w-[62%] -translate-x-1/2 -translate-y-1/2 text-ink lg:hidden" />
+            {/* In a corner of the sun's square, outside the disc. Bottom left from lg up,
+                where the sun runs off the right edge of a 1024px screen. Right in the
+                corner below lg: on a phone the disc fills the square, and 2% in, the
+                button touched the rim at 320. */}
+            <MotionToggle className="pointer-events-auto absolute bottom-0 right-0 lg:bottom-[2%] lg:left-[2%] lg:right-auto" />
           </div>
         </div>
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 hidden h-[124px] bg-gradient-to-b from-ink via-ink/45 to-transparent lg:-z-10 lg:block" />
@@ -159,21 +175,21 @@ export default function Home() {
           over them. Three across from a tablet up. On a phone, ONE: the first draft was a
           swipeable row of all three, and on the throttled phone profile those 316KB raced
           the sun's textures for the same 1.6Mbps and pushed LCP from 3,120ms to 3,720ms.
-          Hidden lazy images are never fetched, so the other two cost a phone nothing, and
-          both appear elsewhere (consulting, co-management). The results strip that used to
+          Hidden lazy images are never fetched, so the other two cost a phone nothing. The
+          ROOMS note above says which one leads, and why. The results strip that used to
           sit here is in section 4, where Jake asked for "the KPIs and results"; it ran
           twice on the page. */}
       <section aria-label="Our flower rooms" className="wrap mt-6 sm:mt-10">
         <div className="stagger grid gap-3 md:grid-cols-3">
           {/* Not priority, and low fetch priority: the largest paint on this page is the
-              sun, and on a phone this photo sits below it, off the first screen. q60
-              because foliage is the worst case for WebP and 75 bought nothing visible. */}
+              sun, and on a phone this photo sits below it, off the first screen. The
+              default quality, as the Instagram tiles: these were q60 while the optimizer
+              served WebP only, and with AVIF on, 60 smeared the frost (next.config.ts). */}
           {ROOMS.map((r, i) => (
             <div key={r.alt} className={`overflow-hidden rounded-xl2 border border-line ${i === 0 ? "" : "hidden md:block"}`}>
-              <Image
+              <Photo
                 src={r.src}
                 alt={r.alt}
-                quality={60}
                 fetchPriority="low"
                 sizes="(min-width: 1152px) 368px, (min-width: 768px) 32vw, calc(100vw - 2.5rem)"
                 className="drift aspect-[4/5] h-auto w-full object-cover"
@@ -184,7 +200,7 @@ export default function Home() {
       </section>
 
       {/* ── 2. Patreon and Instagram ──────────────────────────────────────── */}
-      <section id="learn" className="wrap mt-24 scroll-mt-24 sm:mt-32">
+      <section id="learn" className="wrap mt-24 sm:mt-32">
         <div className="reveal max-w-2xl">
           {/* His words, 2026-11-27. The hero button that jumps here still says "Learn it":
               it sits beside two other buttons named for what you do, and he changed the heading only. */}
@@ -196,7 +212,7 @@ export default function Home() {
           <div className="reveal">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h3 className="text-2xl text-bone">Instagram</h3>
-              <a href={SITE.instagram} className="text-sm font-semibold text-flare hover:underline" rel="noopener">
+              <a href={SITE.instagram} className="inline-block py-1 text-sm font-semibold text-flare hover:underline" rel="noopener">
                 @mi_gas_2.0
               </a>
             </div>
@@ -224,7 +240,7 @@ export default function Home() {
                 ) : (
                   <li key={i}>
                     <a href={p.href} rel="noopener" aria-label={`Open this post on Instagram. Pictured: ${p.caption}`} className="lift group block overflow-hidden rounded-xl2 border border-line hover:border-edge">
-                      <Image src={igImages[i]} alt={p.caption} sizes="(min-width: 1024px) 270px, 45vw" className="aspect-square h-auto w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+                      <Photo src={igImages[i]} alt={p.caption} sizes="(min-width: 1024px) 270px, 45vw" className="aspect-square h-auto w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
                     </a>
                   </li>
                 )
@@ -236,7 +252,7 @@ export default function Home() {
           <div className="reveal">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h3 className="text-2xl text-bone">Patreon</h3>
-              <a href={PATREON.url} className="text-sm font-semibold text-flare hover:underline" rel="noopener">
+              <a href={PATREON.url} className="inline-block py-1 text-sm font-semibold text-flare hover:underline" rel="noopener">
                 patreon.com/Mi_gas_
               </a>
             </div>
@@ -251,7 +267,8 @@ export default function Home() {
                   {/* The arrow says "link" on a phone, where there is no hover to say it. */}
                   <a href={p.href} rel="noopener" className="card lift group flex h-full flex-col p-5 hover:border-flare">
                     <span className="eyebrow">{p.kind}</span>
-                    <span className="mt-2 font-display text-lg font-bold leading-snug text-bone">{p.title}</span>
+                    {/* A size down under 360px: at 320 "Automated:" ran 8px past its column. */}
+                    <span className="mt-2 break-words font-display text-base font-bold leading-snug text-bone min-[360px]:text-lg">{p.title}</span>
                     {p.blurb && <span className="mt-2 text-sm leading-relaxed text-muted">{p.blurb}</span>}
                     <span aria-hidden className="mt-auto inline-block pt-3 text-flare transition-transform duration-200 group-hover:translate-x-1">
                       &rarr;
@@ -270,7 +287,7 @@ export default function Home() {
       </section>
 
       {/* ── 3. Schedule a consulting call ─────────────────────────────────── */}
-      <section id="call" className="wrap mt-24 scroll-mt-24 sm:mt-32">
+      <section id="call" className="wrap mt-24 sm:mt-32">
         <div className="reveal grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:items-end">
           <div>
             <p className="eyebrow">Schedule a consulting call</p>
@@ -312,7 +329,7 @@ export default function Home() {
       {/* ── 4. Co-management ───────────────────────────────────────────────
           Hidden for the launch on his say-so; COMANAGEMENT_LIVE in lib/site.ts. */}
       {COMANAGEMENT_LIVE && (
-      <section id="co-management" className="wrap mt-24 scroll-mt-24 sm:mt-32">
+      <section id="co-management" className="wrap mt-24 sm:mt-32">
         <div className="reveal flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-2xl">
             <p className="eyebrow">{SITE.name} co-management</p>
@@ -361,9 +378,9 @@ export default function Home() {
         </div>
 
         {/* The software. A real screenshot of the platform, with the live demo a click away. */}
-        <div id="software" className="reveal mt-12 grid scroll-mt-24 gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-center">
+        <div id="software" className="reveal mt-12 grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-center">
           <a href={COMANAGEMENT.software.demo} rel="noopener" className="group block overflow-hidden rounded-xl2 border border-line" aria-label={`Open the ${COMANAGEMENT.software.name} demo`}>
-            <Image src={rgsOverview} alt={`A flower room in ${COMANAGEMENT.software.name}: the latest readings as rings against their setpoints, the room drawn from its profile, and the room profile beside it.`} sizes="(min-width: 1024px) 640px, 100vw" className="h-auto w-full transition-transform duration-300 group-hover:scale-[1.01]" />
+            <Photo src={rgsOverview} alt={`A flower room in ${COMANAGEMENT.software.name}: the latest readings as rings against their setpoints, the room drawn from its profile, and the room profile beside it.`} sizes="(min-width: 1024px) 640px, 100vw" className="h-auto w-full transition-transform duration-300 group-hover:scale-[1.01]" />
           </a>
           <div>
             <p className="eyebrow">The software</p>

@@ -2,9 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { HAS_REVIEWS, NAV } from "@/lib/site";
-import { Graffiti } from "./brand";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import HomeLink from "./HomeLink";
 
 /**
@@ -33,14 +31,11 @@ import HomeLink from "./HomeLink";
  * effect stays as the backstop it should always have been: browser back and forward
  * change the route without anything here being clicked.
  */
-/* Reviews leaves the header while every review is still a placeholder. A top-level
-   link to a page of "To supply" boxes is the one place a visitor was guaranteed to find
-   nothing, and the header is where a doubtful visitor goes looking for proof. The page
-   stays, linked from the footer, and the link comes back by itself the moment the first
-   real quote lands in REVIEWS. */
-const HEADER_NAV = NAV.filter((i) => i.href !== "/reviews" || HAS_REVIEWS);
-
-export default function Nav() {
+/* THE LINKS AND THE MARK COME IN AS PROPS, worked out in app/layout.tsx on the server.
+   This is client code, and importing lib/site.ts here for NAV, or the traced mark from
+   ./brand, shipped both to every page as JavaScript: the site's FAQ answers, intake
+   hints and placeholder reviews included, to draw four links (2026-11-28). */
+export default function Nav({ items, logo }: { items: readonly { href: string; label: string }[]; logo: ReactNode }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   useEffect(() => setOpen(false), [path]);
@@ -88,18 +83,18 @@ export default function Nav() {
             resolves at 32px and is clean at 40, which fits a 68px bar with room to spare. */}
         {/* HomeLink, not Link: on the test address "/" is the proposal. */}
         <HomeLink className="flex items-center" aria-label="MI Gas home">
-          <Graffiti className="h-10 w-auto" />
+          {logo}
         </HomeLink>
 
         <nav className="hidden items-center gap-7 md:flex" aria-label="Main">
-          {HEADER_NAV.map((i) => {
+          {items.map((i) => {
             const active = path === i.href;
             return (
               <Link
                 key={i.href}
                 href={i.href}
                 aria-current={active ? "page" : undefined}
-                className={`text-sm transition-colors ${
+                className={`py-1 text-sm transition-colors ${
                   active ? "text-flare" : "text-muted hover:text-bone"
                 }`}
               >
@@ -153,7 +148,7 @@ export default function Nav() {
         className="absolute left-0 right-0 top-full border-t border-line bg-ink-panel shadow-xl md:hidden"
       >
         <nav className="wrap flex flex-col gap-1 py-3" aria-label="Main, mobile">
-          {HEADER_NAV.map((i) => (
+          {items.map((i) => (
             <Link
               key={i.href}
               href={i.href}

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { getImageProps } from "next/image";
 import Link from "next/link";
 import Booking from "@/components/Booking";
 import Faq from "@/components/Faq";
@@ -7,7 +7,7 @@ import MiniForm from "@/components/MiniForm";
 import { requestCall } from "@/app/actions";
 import { AVAILABILITY, CONSULT_TOPICS, FAQ, HAVE_READY, PROCESS, SESSIONS, money } from "@/lib/site";
 import { openSlots } from "@/lib/availability";
-import { getBooking } from "@/lib/bookings";
+import { bookingExists, getBooking, type Booking as BookingRecord } from "@/lib/bookings";
 import { mailConfigured } from "@/lib/mail";
 import { payConfigured, payKeyOk, payPath } from "@/lib/pay";
 import roomAisle from "@/public/assets/rooms/flower-aisle.webp";
@@ -46,6 +46,9 @@ export const metadata: Metadata = {
  */
 export const dynamic = "force-dynamic";
 
+/** A transparent pixel, inline: the hero photo's src on a phone, which fetches nothing. */
+const NO_PHOTO = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
 export default async function Consulting({
   searchParams,
 }: {
@@ -58,18 +61,22 @@ export default async function Consulting({
   // Back from the payment page. Only the reference is echoed, and only its shape.
   const sp = await searchParams;
   const refOf = (v?: string) => (v && /^MG-[A-Z0-9]{6}$/.test(v) ? v : null);
-  const paid = refOf(sp.paid);
-  const unpaid = refOf(sp.unpaid);
+  // Back from Stripe without paying: see cameBack below. Its booking, if it is
+  // still there, decides the banner: not completed, or paid in the meantime.
+  const back = await cameBack(refOf(sp.unpaid), sp.k);
+  const backBooking = typeof back === "object" ? back : null;
+  const unpaid = back === "unread" ? refOf(sp.unpaid) : backBooking && !backBooking.paidAt ? backBooking.ref : null;
+  const paid = refOf(sp.paid) ?? (backBooking?.paidAt ? backBooking.ref : null);
   // The banner is only shown for a booking that exists, and only says "paid"
   // when the payment notice has arrived. It used to thank anyone who typed
   // ?paid= and a well-formed reference into the address.
-  const paidFor = paid ? await getBooking(paid).catch(() => null) : null;
+  const paidFor = backBooking?.paidAt ? backBooking : paid ? await getBooking(paid).catch(() => null) : null;
   /* Back from the pay link without having paid: the grower pressed back on
      Stripe's page (?unpaid=), or the page could not be opened (?pay=later).
      Both come with the link's own key, and the button to try again is only
      drawn when that key is right. Without it, anyone who typed a reference
      into the address would be handed that booking's pay link. */
-  const payNote = sp.pay === "gone" || sp.pay === "off" || sp.pay === "later" ? sp.pay : null;
+  const payNote = back === "gone" ? "gone" : sp.pay === "gone" || sp.pay === "off" || sp.pay === "later" ? sp.pay : null;
   const retryRef = unpaid ?? (payNote === "later" ? refOf(sp.ref) : null);
   const retryPay = retryRef && payConfigured() && payKeyOk(retryRef, sp.k) ? payPath(retryRef) : null;
   const mailOn = mailConfigured();
@@ -78,6 +85,14 @@ export default async function Consulting({
   // Only a real slug gets through; anything else opens the wizard at step 1 as before.
   const initialSession = SESSIONS.some((s) => s.slug === sp.session) ? sp.session : undefined;
   const cardPayment = payConfigured();
+  // The photo beside the hero, from lg up. See the note where it is drawn.
+  const { props: hero } = getImageProps({
+    src: roomAisle,
+    alt: "A flower room late in flower, seen down the aisle, the canopy level under rows of LED light bars.",
+    sizes: "(min-width: 1280px) 440px, 34vw",
+    loading: "eager",
+    fetchPriority: "high",
+  });
 
   return (
     <>
@@ -122,22 +137,26 @@ export default async function Consulting({
           </div>
           {/* His room, beside the promise. Desktop only: on a phone it would put a screen of
               photograph between the visitor and the form, and the home page carries the
-              pictures there. Lazy, so a phone that never shows it never downloads it. */}
+              pictures there.
+              NOT LAZY, AND STILL NOTHING ON A PHONE. On a desktop this photo is the largest
+              paint, and loading="lazy" held its request back until layout, at low
+              priority. Its only source is for lg up, the width this column shows from: a
+              desktop finds the photo in the HTML and fetches it at once, at high priority,
+              and a phone matches no source and gets the empty inline src instead. */}
           <div className="reveal hidden lg:block">
             <div className="overflow-hidden rounded-xl2 border border-line">
-              <Image
-                src={roomAisle}
-                alt="A flower room late in flower, seen down the aisle, the canopy level under rows of LED light bars."
-                sizes="(min-width: 1280px) 440px, 34vw"
-                className="drift aspect-[4/5] h-auto w-full object-cover"
-              />
+              <picture>
+                <source media="(min-width: 1024px)" srcSet={hero.srcSet} sizes={hero.sizes} />
+                {/* eslint-disable-next-line @next/next/no-img-element -- see the note above */}
+                <img {...hero} src={NO_PHOTO} srcSet={undefined} sizes={undefined} className="drift aspect-[4/5] h-auto w-full object-cover" />
+              </picture>
             </div>
           </div>
         </div>
       </section>
 
       {/* ── How it runs ──────────────────────────────────────────────────────── */}
-      <section id="how" className="wrap mt-24 scroll-mt-24 sm:mt-32">
+      <section id="how" className="wrap mt-24 sm:mt-32">
         <div className="reveal max-w-2xl">
           <p className="eyebrow">Before, during, after</p>
           <h2 className="mt-4 text-3xl sm:text-4xl">What happens around the call</h2>
@@ -160,7 +179,7 @@ export default async function Consulting({
           Book button, directly above a form whose first step is the same two choices with
           the same words. The cards' bullets moved into step 1, and the prices into the
           hero. One place to choose. */}
-      <section id="book" className="wrap mt-24 scroll-mt-20 sm:mt-32">
+      <section id="book" className="wrap mt-24 sm:mt-32">
         <div className="reveal max-w-2xl">
           <p className="eyebrow">Book</p>
           <h2 className="mt-4 text-3xl sm:text-4xl">Book a call</h2>
@@ -178,15 +197,18 @@ export default async function Consulting({
               desktop card holds nothing focusable, so the visual order and the tab order
               never disagree. */}
           <aside className="reveal lg:sticky lg:top-24 lg:order-last">
-            <details className="card group p-5 lg:hidden">
-              <summary className="flex cursor-pointer list-none items-center gap-3 text-[15px] font-semibold text-bone [&::-webkit-details-marker]:hidden">
+            {/* Padded on the summary, so the whole card opens it, not only its one line. */}
+            <details className="card group lg:hidden">
+              <summary className="flex cursor-pointer list-none items-center gap-3 p-5 text-[15px] font-semibold text-bone group-open:pb-0 [&::-webkit-details-marker]:hidden">
                 Have these ready
                 <span className="font-normal text-muted">{HAVE_READY.length} things</span>
                 <svg aria-hidden viewBox="0 0 12 8" className="ml-auto h-2 w-3 text-muted transition-transform group-open:rotate-180">
                   <path d="M1 1.9 6 6.1 11 1.9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </summary>
-              <ReadyList />
+              <div className="px-5 pb-5">
+                <ReadyList />
+              </div>
             </details>
             <div className="card hidden p-6 lg:block">
               <p className="eyebrow">Checklist</p>
@@ -270,16 +292,19 @@ export default async function Consulting({
           their room; this is for somebody who does not know what they need yet, and
           the wording has to hold both without talking down to either. Three fields,
           one skippable, no intake. */}
-      <section id="call" className="wrap mt-24 scroll-mt-24 sm:mt-32">
+      <section id="call" className="wrap mt-24 sm:mt-32">
         <div className="reveal grid gap-10 rounded-xl2 border border-line bg-ink-panel p-7 sm:p-10 lg:grid-cols-[1fr_1fr] lg:gap-16">
           <div>
             <p className="eyebrow">Call back</p>
             <h2 className="mt-4 text-2xl sm:text-3xl">Talk to us before you book</h2>
+            {/* It said "we'll call you" to someone who may leave only an email, and
+                "There's nothing to fill in" beside four fields. What it meant is that
+                there is no room profile. */}
             <p className="mt-4 text-[15px] leading-relaxed text-muted">
               If you&rsquo;re not sure what you need yet, or you&rsquo;d rather talk to
-              someone first, leave a number or an email and we&rsquo;ll call you.
-              There&rsquo;s nothing to fill in, and if a paid call makes sense we&rsquo;ll
-              tell you on the phone.
+              someone first, leave a number or an email and we&rsquo;ll get back to you.
+              There&rsquo;s no room profile to fill in, and we&rsquo;ll tell you whether a
+              paid call makes sense.
             </p>
           </div>
           <MiniForm
@@ -327,6 +352,34 @@ export default async function Consulting({
       </section>
     </>
   );
+}
+
+/**
+ * Back from Stripe's page without paying (?unpaid=REF&k=KEY), and what the booking
+ * says now. The banner used to read "The request is still with us" for any
+ * well-formed reference, including a call he had already removed.
+ *
+ * Stripe's cancel address always carries the pay link's key, so a reference
+ * without it is one somebody typed: null, and no banner. With it the booking is
+ * looked up, as ?paid= is: "gone" when there is no record, the booking itself
+ * when there is. A read that fails is "unread", not "gone": the not-completed
+ * banner stays, and its pay button asks again. Checking the key first also means
+ * nobody can use this page to find out which references exist.
+ *
+ * getBooking also answers null when the store lists the record but its file will
+ * not load (a CDN fault), so a null is checked against the listing before it is
+ * called gone. Otherwise a grower with a live booking read that it had been moved
+ * or cancelled.
+ */
+async function cameBack(ref: string | null, k?: string): Promise<BookingRecord | "gone" | "unread" | null> {
+  if (!ref || !payKeyOk(ref, k)) return null;
+  try {
+    const found = await getBooking(ref);
+    if (found) return found;
+    return (await bookingExists(ref)) ? "unread" : "gone";
+  } catch {
+    return "unread";
+  }
 }
 
 /** The checklist, once, for both the phone disclosure and the desktop card. */

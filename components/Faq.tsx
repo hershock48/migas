@@ -3,12 +3,9 @@
  * its own set of questions. Everything here was reasoned out there and moved
  * verbatim; the stories live with the decisions:
  *
- * DRAFTS RENDER AS DRAFTS. An answer beginning PLACEHOLDER is one only he can give.
- * It used to print the literal token into the page in the same grey as finished
- * answers; now it renders inside the dashed panel convention the whole build uses
- * for pending content, addressed to him, with the marker stripped and the first
- * letter capitalized here rather than in lib/site.ts — so the data stays exactly as
- * authored and deleting the marker is still the only edit that finishes an answer.
+ * DRAFTS ARE NOT SHOWN. An answer beginning PLACEHOLDER is one only he can give, and
+ * its question stays off the page (see below). Deleting the marker, with the answer
+ * written, is the only edit that brings it on.
  *
  * <details> RATHER THAN A JS ACCORDION. It opens without hydration, it is findable
  * with the browser's own find-in-page in current engines, and it needs no aria
@@ -28,8 +25,11 @@ export default function Faq({ items }: { items: readonly { q: string; a: string 
       {answered.map((f) => {
         const answer = f.a;
         return (
-          <details key={f.q} className="group py-5">
-            <summary className="flex cursor-pointer list-none items-start justify-between gap-6 text-[17px] font-semibold text-bone">
+          // The padding is on the summary, not the row, so a tap anywhere between the
+          // two divider lines opens it. On the row it was dead space: a 70px row
+          // opened only from its 30px question line.
+          <details key={f.q} className="group">
+            <summary className="flex cursor-pointer list-none items-start justify-between gap-6 py-5 text-[17px] font-semibold text-bone group-open:pb-0">
               {f.q}
               <span
                 aria-hidden
@@ -38,7 +38,7 @@ export default function Faq({ items }: { items: readonly { q: string; a: string 
                 +
               </span>
             </summary>
-            <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted">{answer}</p>
+            <p className="mt-3 max-w-2xl pb-5 text-[15px] leading-relaxed text-muted">{answer}</p>
           </details>
         );
       })}

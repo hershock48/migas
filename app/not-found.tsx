@@ -1,5 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { HAS_REVIEWS, NAV, PATREON } from "@/lib/site";
+import HomeLink from "@/components/HomeLink";
+import { HAS_REVIEWS, NAV, PATREON, SITE } from "@/lib/site";
+
+/* The tab and a screen reader said the home page's title here ("MI Gas -
+   Commercial cannabis cultivation advice..."), so nothing told anyone the page
+   was missing. Absolute rather than "Page not found" through the layout's
+   "%s - MI Gas" template, so the name is there however Next resolves it. */
+export const metadata: Metadata = {
+  title: { absolute: `Page not found - ${SITE.name}` },
+};
 
 /**
  * A 404 that routes rather than apologises.
@@ -18,10 +28,17 @@ export default function NotFound() {
       <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">
         Some links from the old site no longer work. These are the pages that do.
       </p>
-      {/* The header's pages (Reviews only once a real review exists, as in the
-          header), plus Patreon: the old links that break are mostly guide pages, and
-          the guides live there now. */}
+      {/* The home page, the header's pages (Reviews only once a real review exists,
+          as in the header), plus Patreon: the old links that break are mostly guide
+          pages, and the guides live there now. HomeLink, because on the test address
+          "/" is the proposal. */}
       <ul className="mt-10 grid max-w-2xl gap-3 sm:grid-cols-2">
+        <li>
+          <HomeLink className="card lift flex items-center justify-between p-5 text-bone hover:border-edge hover:text-flare">
+            The home page
+            <span aria-hidden>&rarr;</span>
+          </HomeLink>
+        </li>
         {NAV.filter((i) => i.href !== "/reviews" || HAS_REVIEWS).map((i) => (
           <li key={i.href}>
             <Link

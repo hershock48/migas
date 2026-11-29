@@ -185,7 +185,7 @@ export default function Booking({ days, initialSession, cardPayment = false, mai
   useEffect(() => {
     if (state.status !== "done") return;
     doneRef.current?.focus({ preventScroll: true });
-    doneRef.current?.scrollIntoView({ block: "center", behavior: scrollBehavior() });
+    doneRef.current?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
   }, [state.status]);
 
   /* The day on show must have a time that fits. After the calendar is drawn

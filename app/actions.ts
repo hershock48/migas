@@ -445,14 +445,14 @@ export async function requestCoManagement(_prev: FormState, fd: FormData): Promi
 
   const ref = reference();
   const ticket = [
-    `Co-management application: ${values.lights} lights, ${values.state}`,
+    `Co-management application: ${values.rooms} rooms, ${values.lights} lights, ${values.state}`,
     "",
     ...COMANAGE_APPLY.map((q) => `${q.label}\n  ${values[q.id] || "not given"}`),
   ].join("\n");
 
   const toOwner = await sendMail({
     to: notifyTo(),
-    subject: `[${ref}] Co-management - ${values.name}${values.facility ? ` (${values.facility})` : ""} - ${values.lights} lights, ${values.state}`,
+    subject: `[${ref}] Co-management - ${values.name}${values.facility ? ` (${values.facility})` : ""} - ${values.rooms} rooms, ${values.lights} lights, ${values.state}`,
     replyTo: values.email,
     text: ticket,
   });
@@ -522,7 +522,9 @@ export async function requestCall(_prev: FormState, fd: FormData): Promise<FormS
     delivered: { toOwner, toVisitor: true },
     summary: [
       toOwner
-        ? "Got it. We'll call you back."
+        ? values.phone
+          ? "Got it. We'll call you back."
+          : "Got it. We'll email you to set up a call."
         : "This could not be sent: email is not connected on this site yet. Message us on Instagram for now.",
     ],
   };
