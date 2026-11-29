@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useId, useRef, useState } from "react";
-import { EMPTY, type FormState } from "@/lib/forms";
+import { EMPTY, MESSAGE_LIMITS, type FormState } from "@/lib/forms";
 import { scrollBehavior } from "@/lib/scroll";
 
 /* Autofill tokens by field id, so a phone offers the visitor's own name, email and
@@ -13,6 +13,11 @@ const AUTOFILL: Record<string, string> = {
   phone: "tel",
   facility: "organization",
 };
+
+/* The server's caps (lib/forms.ts), on the one-line fields, so typing stops where a
+   send would be refused. Not on a text box: a paste cut off there loses its end
+   without a word, so the server says so instead. */
+const maxFor = (id: string) => (id === "name" || id === "email" || id === "phone" ? MESSAGE_LIMITS[id] : MESSAGE_LIMITS.line);
 
 /**
  * One small form. It served three surfaces until the 2026-08-27 owner call retired
@@ -85,16 +90,18 @@ export default function MiniForm({
   const fid = (id: string) => `${uid}${id}`;
   const formRef = useRef<HTMLFormElement>(null);
   const doneRef = useRef<HTMLDivElement>(null);
+  const notSentRef = useRef<HTMLParagraphElement>(null);
 
   /* Both results used to happen off screen on a phone (measured 2026-11-11 at 390px).
      A rejected submit put its messages above the fold while the visitor was still
      looking at the button: the co-management application's first error rendered 722px
      above the viewport, and focus fell back to <body> when the button re-enabled. So
-     the first field with a problem now takes focus and comes into view. */
+     the first field with a problem now takes focus and comes into view. A send that
+     did not reach us has no field to point at, so its sentence by the button does. */
   useEffect(() => {
     if (state.status !== "error" || !state.errors) return;
     const first = fields.find((f) => state.errors?.[f.id]);
-    const el = first && formRef.current?.querySelector<HTMLElement>(`[name="${first.id}"]`);
+    const el = first ? formRef.current?.querySelector<HTMLElement>(`[name="${first.id}"]`) : state.errors._form ? notSentRef.current : null;
     if (!el) return;
     el.focus({ preventScroll: true });
     el.scrollIntoView({ block: "center", behavior: scrollBehavior() });
@@ -120,8 +127,9 @@ export default function MiniForm({
         className={`rounded-xl2 border border-ember/60 bg-ember/[0.07] p-6 ${className.replace(/\breveal\b/g, "")}`}
         aria-live="polite"
       >
-        {/* "Done" over a sentence saying it was not sent was the one place this panel contradicted itself. */}
-        <p className="eyebrow">{state.delivered && !state.delivered.toOwner ? "Not sent" : "Done"}</p>
+        {/* Only a message that reached him ends here. One that did not stays in the
+            form, with the sentence by the button. */}
+        <p className="eyebrow">Done</p>
         {(state.summary?.length ? state.summary : ["Sent. We will be in touch."]).map((line) => (
           <p key={line} className="mt-3 text-[15px] leading-relaxed text-bone">
             {line}
@@ -232,6 +240,7 @@ export default function MiniForm({
                 name={f.id}
                 type={f.type ?? "text"}
                 autoComplete={AUTOFILL[f.id]}
+                maxLength={maxFor(f.id)}
                 placeholder={f.placeholder}
                 defaultValue={state.values?.[f.id] ?? ""}
                 aria-required={f.required}
@@ -258,6 +267,26 @@ export default function MiniForm({
       <button type="submit" disabled={pending} className="btn-primary mt-5 disabled:opacity-60">
         {pending ? "Sending…" : submit}
       </button>
+      {/* A message that did not reach us, beside the button the visitor just pressed,
+          with what they wrote still in the fields above. */}
+      {state.errors?._form && (
+        <>
+          <p
+            ref={notSentRef}
+            tabIndex={-1}
+            role="alert"
+            className="mt-4 max-w-xl rounded-lg border border-alert/50 bg-ink px-4 py-3 text-sm leading-relaxed text-alert"
+          >
+            {state.errors._form}
+          </p>
+          {/* Under the box, not in it: inside, its padding wrapped the label onto two lines at 320px. */}
+          {state.instagram && (
+            <a href={state.instagram} className="btn-ghost mt-3 !px-4">
+              Message us on Instagram
+            </a>
+          )}
+        </>
+      )}
       {note && <p className="mt-4 max-w-xl text-xs leading-relaxed text-muted">{note}</p>}
     </form>
   );

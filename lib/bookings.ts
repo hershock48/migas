@@ -34,11 +34,15 @@ export type Booking = {
   startMs: number;
   createdAt: number;
   /** Set when the booking was offered the card step. Its pay link is not
-   *  stored: it is worked out from the reference each time (lib/pay.ts). A
+   *  stored: it is worked out from the reference and payKey each time (lib/pay.ts). A
    *  booking made on the invoice path never has this, so switching card
    *  payment on later does not start asking people who were invoiced to pay
    *  by card as well. */
   payByCard?: boolean;
+  /** The key in this booking's pay link, kept from the day it was booked so a
+   *  later storage token cannot end the link (lib/pay.ts). Bookings from before
+   *  2026-11-28 have none and are checked as they were then. */
+  payKey?: string;
   paidAt?: number;
   paymentId?: string;
   reminderSentAt?: number;
@@ -60,35 +64,80 @@ const PREFIX = "bookings/";
 const configured = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 
 /**
- * Where a booking lives: bookings/<reference>-<32 hex>.json, the hex an HMAC of the
- * reference keyed with the store's own token.
+ * Where a booking lives: bookings/<reference>-<32 hex>.json.
  *
  * It was bookings/<reference>.json. The store is public-read (his open hours live
  * in it, and those are public), a reference is MG- plus six hex characters, and the
  * visitor is shown theirs. So the address of every record, each holding a name, an
  * email and a phone number, was one of 16.7 million guessable URLs. Caught
  * 2026-11-12, the day the store was first connected, before any booking was
- * written. The suffix cannot be worked out without the token, and it is the same
- * every time for the same reference, so marking a booking paid or reminded still
- * overwrites the one file.
+ * written. The suffix makes the address unguessable.
+ *
+ * A RECORD IS FOUND BY LISTING, NOT BY WORKING OUT ITS NAME (2026-11-28). The
+ * suffix is an HMAC of the reference under the storage token, and it used to be
+ * worked out again whenever a record was read, marked or removed. A new token gave
+ * a new suffix. The records on file still listed and held their times, but nothing
+ * could find one by its reference: Remove said "not found" and left the time held,
+ * a payment emailed him "not on file", and every reminder run wrote a second copy
+ * and sent the reminder again. Now every lookup lists bookings/<reference>-,
+ * whatever follows, and a write goes back over the file the listing finds. The
+ * listing needs the token, so the suffix only has to be unguessable.
+ *
+ * A new booking is still named with the HMAC under the token it was booked with.
+ * Nothing here needs that any more, but the code from before this change finds a
+ * record only by that name, so a rollback past it would have lost every booking
+ * made since.
  */
-const pathFor = (ref: string) =>
-  `${PREFIX}${ref}-${createHmac("sha256", process.env.BLOB_READ_WRITE_TOKEN ?? "").update(ref).digest("hex").slice(0, 32)}.json`;
+const REF = /^MG-[A-Z0-9]{6}$/;
+const prefixFor = (ref: string) => `${PREFIX}${ref}-`;
+const nameFor = (ref: string) =>
+  `${prefixFor(ref)}${createHmac("sha256", process.env.BLOB_READ_WRITE_TOKEN ?? "").update(ref).digest("hex").slice(0, 32)}.json`;
+
+/** A booking's files on record, newest first. Normally one. Read through the listing, which is not cached. */
+async function filesFor(ref: string) {
+  if (!REF.test(ref)) return [];
+  const { list } = await import("@vercel/blob");
+  const { blobs } = await list({ prefix: prefixFor(ref), limit: 100, ...blobTimeout() });
+  return blobs.sort((a, b) => b.uploadedAt.getTime() - a.uploadedAt.getTime());
+}
+
+/** The file this server instance last wrote each booking to, so a booking saved
+ *  twice in one request lands in one file without a second listing. */
+const written = new Map<string, string>();
 
 export const bookingsConfigured = configured;
 
 export async function saveBooking(b: Booking): Promise<boolean> {
   if (!configured()) return false;
   const { put } = await import("@vercel/blob");
-  await put(pathFor(b.ref), JSON.stringify(b), {
+  // Written back over the record on file, whatever its name. Only a new booking is named here.
+  const path = written.get(b.ref) ?? (await filesFor(b.ref))[0]?.pathname ?? nameFor(b.ref);
+  await put(path, JSON.stringify(b), {
     access: "public",
     contentType: "application/json",
     addRandomSuffix: false,
     allowOverwrite: true,
   });
+  written.set(b.ref, path);
   if (upcoming) upcoming.list = [...upcoming.list.filter((x) => x.ref !== b.ref), b].sort((x, y) => x.startMs - y.startMs);
   return true;
 }
+
+/**
+ * When the call was booked for the time it has now: when it was made, or when
+ * he last moved it on /admin (movedAt), whichever is later. A record with
+ * neither counts as booked long ago.
+ */
+export const bookedAt = (b: { createdAt?: number; movedAt?: number }) => Math.max(b.createdAt || 0, b.movedAt || 0);
+
+/**
+ * Whether the grower gets the day-before reminder: only for a call booked at
+ * least a day ahead. One booked later already has its confirmation and invite,
+ * and the reminder used to follow them within the hour (2026-11-28). A call
+ * moved to a time less than a day away is the same: the grower has just been
+ * told the new time.
+ */
+export const getsReminder = (b: { startMs: number; createdAt?: number; movedAt?: number }) => b.startMs - bookedAt(b) >= 86_400_000;
 
 /**
  * The calls still ahead, soonest first. Two readers: the slot grid, which takes
@@ -130,10 +179,12 @@ export async function upcomingBookings(nowMs: number = Date.now(), fresh = false
  *  after its own PIN check. True when a record was found and removed. */
 export async function deleteBooking(ref: string): Promise<boolean> {
   if (!configured()) return false;
-  const { list, del } = await import("@vercel/blob");
-  const found = (await list({ prefix: pathFor(ref), limit: 1, ...blobTimeout() })).blobs[0];
-  if (!found) return false;
-  await del(found.url);
+  const found = await filesFor(ref);
+  if (!found.length) return false;
+  const { del } = await import("@vercel/blob");
+  // Every copy. One left behind would go on holding the time.
+  await del(found.map((f) => f.url), blobTimeout());
+  written.delete(ref);
   if (upcoming) upcoming.list = upcoming.list.filter((x) => x.ref !== ref);
   return true;
 }
@@ -147,21 +198,19 @@ export async function deleteBooking(ref: string): Promise<boolean> {
  */
 export async function bookingExists(ref: string): Promise<boolean> {
   if (!configured()) return false;
-  const { list } = await import("@vercel/blob");
-  return (await list({ prefix: pathFor(ref), limit: 1, ...blobTimeout() })).blobs.length > 0;
+  return (await filesFor(ref)).length > 0;
 }
 
 export async function getBooking(ref: string): Promise<Booking | null> {
   if (!configured()) return null;
-  const { list } = await import("@vercel/blob");
-  const found = (await list({ prefix: pathFor(ref), limit: 1, ...blobTimeout() })).blobs[0];
+  const found = (await filesFor(ref))[0];
   if (!found) return null;
   const res = await fetch(found.url, { cache: "no-store", signal: AbortSignal.timeout(BLOB_TIMEOUT_MS) });
   if (!res.ok) return null;
   return (await res.json()) as Booking;
 }
 
-/** Every booking that starts inside [from, to], newest written last. */
+/** Every booking that starts inside [from, to], one record each. */
 /**
  * HOW THE RECORDS ARE READ (changed in the review of 2026-11-19). They were
  * fetched one after another with no time limit, so every page that needed
@@ -175,18 +224,21 @@ export async function getBooking(ref: string): Promise<Booking | null> {
 export async function bookingsStarting(fromMs: number, toMs: number, strict = false): Promise<Booking[]> {
   if (!configured()) return [];
   const { list } = await import("@vercel/blob");
-  const out: Booking[] = [];
+  // One per booking, the newest written. A booking has two files only if it was
+  // saved under a second name (before 2026-11-28, after a token change), and the
+  // newer one carries its marks.
+  const newest = new Map<string, { at: number; b: Booking }>();
   let cursor: string | undefined;
   do {
     const page = await list({ prefix: PREFIX, limit: 200, cursor, ...blobTimeout() });
     const recent = page.blobs.filter((blob) => Date.now() - blob.uploadedAt.getTime() <= 120 * 86_400_000);
     for (let i = 0; i < recent.length; i += 20) {
       const batch = await Promise.all(
-        recent.slice(i, i + 20).map(async (blob): Promise<Booking | null> => {
+        recent.slice(i, i + 20).map(async (blob): Promise<{ at: number; b: Booking } | null> => {
           try {
             const res = await fetch(blob.url, { cache: "no-store", signal: AbortSignal.timeout(BLOB_TIMEOUT_MS) });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            return (await res.json()) as Booking;
+            return { at: blob.uploadedAt.getTime(), b: (await res.json()) as Booking };
           } catch (err) {
             if (strict) throw err;
             console.error(`[migas] booking record ${blob.pathname} unreadable, skipped`, err);
@@ -194,9 +246,12 @@ export async function bookingsStarting(fromMs: number, toMs: number, strict = fa
           }
         }),
       );
-      for (const b of batch) if (b && b.startMs >= fromMs && b.startMs <= toMs) out.push(b);
+      for (const r of batch) {
+        const seen = r && newest.get(r.b.ref);
+        if (r && (!seen || seen.at < r.at)) newest.set(r.b.ref, r);
+      }
     }
     cursor = page.hasMore ? page.cursor : undefined;
   } while (cursor);
-  return out;
+  return [...newest.values()].map((r) => r.b).filter((b) => b.startMs >= fromMs && b.startMs <= toMs);
 }

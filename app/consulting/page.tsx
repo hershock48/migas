@@ -7,9 +7,9 @@ import MiniForm from "@/components/MiniForm";
 import { requestCall } from "@/app/actions";
 import { AVAILABILITY, CONSULT_TOPICS, FAQ, HAVE_READY, PROCESS, SESSIONS, money } from "@/lib/site";
 import { openSlots } from "@/lib/availability";
-import { bookingExists, getBooking, type Booking as BookingRecord } from "@/lib/bookings";
+import { bookingExists, getBooking, getsReminder, type Booking as BookingRecord } from "@/lib/bookings";
 import { mailConfigured } from "@/lib/mail";
-import { payConfigured, payKeyOk, payPath } from "@/lib/pay";
+import { payConfigured, payKeyOk, payLinkShaped, payPath } from "@/lib/pay";
 import roomAisle from "@/public/assets/rooms/flower-aisle.webp";
 
 export const metadata: Metadata = {
@@ -78,7 +78,16 @@ export default async function Consulting({
      into the address would be handed that booking's pay link. */
   const payNote = back === "gone" ? "gone" : sp.pay === "gone" || sp.pay === "off" || sp.pay === "later" ? sp.pay : null;
   const retryRef = unpaid ?? (payNote === "later" ? refOf(sp.ref) : null);
-  const retryPay = retryRef && payConfigured() && payKeyOk(retryRef, sp.k) ? payPath(retryRef) : null;
+  // The key is the booking's own (lib/pay.ts), so the booking is looked up to
+  // check it. Only for a key of the right shape: anything else costs no lookup.
+  // Back from Stripe, cameBack has read it already.
+  const retryFor =
+    retryRef && payConfigured() && payLinkShaped(retryRef, sp.k)
+      ? backBooking?.ref === retryRef
+        ? backBooking
+        : await getBooking(retryRef).catch(() => null)
+      : null;
+  const retryPay = retryFor && payKeyOk(retryFor, sp.k) ? payPath(retryFor) : null;
   const mailOn = mailConfigured();
   const reminderOn = mailOn && Boolean(process.env.CRON_SECRET) && Boolean(process.env.BLOB_READ_WRITE_TOKEN);
   // A session chosen on the link that brought them here (the home page's price cards).
@@ -223,8 +232,14 @@ export default async function Consulting({
           <div className="reveal min-w-0">
             {paid && paidFor && (
               <p className="mb-8 rounded-xl2 border border-ember/60 bg-ink-panel px-6 py-5 text-[15px] text-bone" role="status">
-                {paidFor?.paidAt ? "Paid, thank you. " : "Thank you. Your payment is being confirmed, and we'll email you when it is. "}
-                Booking <span className="font-display font-bold">{paid}</span> is held{reminderOn ? ", and a reminder goes out the day before" : ""}.
+                {/* The email is sent by the payment notice (app/api/stripe/webhook), so it is
+                    only promised when mail is on. The reminder only when one is still to come. */}
+                {paidFor?.paidAt
+                  ? "Paid, thank you. "
+                  : mailOn
+                    ? "Thank you. Your payment is being confirmed, and we'll email you when it is. "
+                    : "Thank you. Your payment is being confirmed. Reload this page in a minute and it shows as paid. "}
+                Booking <span className="font-display font-bold">{paid}</span> is held{reminderOn && getsReminder(paidFor) && !paidFor.reminderSentAt ? ", and a reminder goes out the day before" : ""}.
               </p>
             )}
             {/* "The link to pay is in your confirmation email" used to be the whole
@@ -276,7 +291,7 @@ export default async function Consulting({
                 the link's session changed, and the header's "Book a call" names none, so
                 tapping it half way through threw every answer away. The wizard now
                 follows a changed session itself and keeps the rest. */}
-            <Booking days={days} initialSession={initialSession} cardPayment={cardPayment} mailOn={mailOn} reminderOn={reminderOn} />
+            <Booking days={days} initialSession={initialSession} cardPayment={cardPayment} mailOn={mailOn} />
             {/* A dashed box sat here asking Jake to confirm the lines under each session.
                 It was a note to him on a page his customers read; Kevin had it and the
                 other notes like it taken off on 2026-11-19. What it asked is still open
@@ -370,15 +385,21 @@ export default async function Consulting({
  * not load (a CDN fault), so a null is checked against the listing before it is
  * called gone. Otherwise a grower with a live booking read that it had been moved
  * or cancelled.
+ *
+ * The key is the booking's own since 2026-11-28 (lib/pay.ts), so it can only be
+ * checked once the booking is read. Only a link of the right shape is looked up.
+ * Without a record to read, the key is checked as it would be for a booking made
+ * before keys were stored, against today's token; a wrong key is null either way.
  */
 async function cameBack(ref: string | null, k?: string): Promise<BookingRecord | "gone" | "unread" | null> {
-  if (!ref || !payKeyOk(ref, k)) return null;
+  if (!ref || !payLinkShaped(ref, k)) return null;
   try {
     const found = await getBooking(ref);
-    if (found) return found;
+    if (found) return payKeyOk(found, k) ? found : null;
+    if (!payKeyOk({ ref }, k)) return null;
     return (await bookingExists(ref)) ? "unread" : "gone";
   } catch {
-    return "unread";
+    return payKeyOk({ ref }, k) ? "unread" : null;
   }
 }
 

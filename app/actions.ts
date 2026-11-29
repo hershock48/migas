@@ -2,13 +2,14 @@
 
 import { COMANAGE_APPLY, INTAKE, MOVE_NOTICE, SESSIONS, SITE } from "@/lib/site";
 import { mailConfigured, notifyTo as notifyAddress, sendMail, sendMailChecked, type Attachment } from "@/lib/mail";
-import { bookingsConfigured, deleteBooking, saveBooking, upcomingBookings, type Booking } from "@/lib/bookings";
-import { payConfigured, payLink, payPath } from "@/lib/pay";
+import { bookingsConfigured, deleteBooking, getsReminder, saveBooking, upcomingBookings, type Booking } from "@/lib/bookings";
+import { newPayKey, payConfigured, payLink, payPath } from "@/lib/pay";
 import { toInstant } from "@/lib/ics";
-import { BOOKING_CAPS, PHONE_WRONG, PHOTO_LIMITS, capMessage, phoneLooksReal, type FormState } from "@/lib/forms";
+import { BOOKING_CAPS, MESSAGE_LIMITS, PHONE_WRONG, PHOTO_LIMITS, capMessage, phoneLooksReal, type FormState } from "@/lib/forms";
 import { describeSlot } from "@/lib/slots";
 import { slotCheck } from "@/lib/availability";
 import { caller, tooMany } from "@/lib/throttle";
+import { deliver } from "@/lib/messages";
 
 /** How many bookings one address, one place and everybody together may make. */
 const BOOKING_LIMITS = { perAddress: 2, perPlaceADay: 4, anHour: 8 };
@@ -308,7 +309,8 @@ export async function requestBooking(_prev: FormState, fd: FormData): Promise<Fo
     slot,
     startMs: toInstant(slot).getTime(),
     createdAt: Date.now(),
-    ...(card ? { payByCard: true } : {}),
+    // Its pay link's key, kept on the record so a later storage token cannot end the link (lib/pay.ts).
+    ...(card ? { payByCard: true, payKey: newPayKey(ref) } : {}),
     ipHash: who,
     ...(attempt ? { attempt } : {}),
   };
@@ -386,15 +388,18 @@ export async function requestBooking(_prev: FormState, fd: FormData): Promise<Fo
   }
 
   // Only a booking that is on record can be paid by link: the link looks it up.
-  const payUrl = card && stored ? payPath(ref) : undefined;
+  const payUrl = card && stored ? payPath(record) : undefined;
 
-  const reminder = stored && mailConfigured() && Boolean(process.env.CRON_SECRET);
+  // The grower's reminder goes only for a call booked a day or more ahead (getsReminder).
+  const remindersOn = stored && mailConfigured() && Boolean(process.env.CRON_SECRET);
+  const reminder = remindersOn && getsReminder(record);
 
   const ownerMail = await sendMailChecked({
     to: notifyTo(),
     subject: `[${ref}] ${session!.name} - ${name} - ${when}`,
     replyTo: email,
-    text: `${brief}\n\nPayment: ${payUrl ? "card link sent with the confirmation" : "invoice"}\nReminder: ${reminder ? "automatic, the day before" : "not on"}`,
+    // "none" read as no reminder at all, and then his own came. Only the grower's is skipped.
+    text: `${brief}\n\nPayment: ${payUrl ? "card link sent with the confirmation" : "invoice"}\nReminder: ${reminder ? "automatic, the day before" : remindersOn ? "none for the grower, booked less than a day ahead" : "not on"}`,
     attachments: [...photos.attachments, asAttachment(ownerIcs)],
   });
   const toOwner = ownerMail.ok;
@@ -421,7 +426,7 @@ export async function requestBooking(_prev: FormState, fd: FormData): Promise<Fo
       `Reference: ${ref}`,
       "",
       // The link is this site's, and it works until the call is paid or removed.
-      payUrl ? `Pay for the call here: ${payLink(ref)}` : "We'll confirm the time by reply and send an invoice to pay before the call.",
+      payUrl ? `Pay for the call here: ${payLink(record)}` : "We'll confirm the time by reply and send an invoice to pay before the call.",
       // The rule was only in a closed FAQ answer on the site.
       `To move the call, reply to this email. ${MOVE_NOTICE}`,
       "",
@@ -493,7 +498,7 @@ const growerInvite = (ref: string, slot: string, minutes: number, sessionName: s
 /** The answer to a booking sent again that had arrived the first time. It is
  *  the booking on record; nothing new is booked and nothing is sent. */
 function alreadyBooked(b: Booking): FormState {
-  const payUrl = b.payByCard && !b.paidAt && payConfigured() ? payPath(b.ref) : undefined;
+  const payUrl = b.payByCard && !b.paidAt && payConfigured() ? payPath(b) : undefined;
   return {
     status: "done",
     again: true,
@@ -507,6 +512,35 @@ function alreadyBooked(b: Booking): FormState {
       describeSlot(b.slot),
       payUrl ? `${money(b.price)}, pay by card below` : `${money(b.price)}, invoiced before the call`,
     ],
+  };
+}
+
+/* ── What the three message forms share ─────────────────────────────────────── */
+
+/** Each field held to its cap in MESSAGE_LIMITS (lib/forms.ts). `textBoxes` names the fields that take a paragraph. */
+function capErrors(values: Record<string, string>, errors: Record<string, string>, textBoxes: readonly string[]) {
+  for (const [k, v] of Object.entries(values)) {
+    const max = k === "name" || k === "email" || k === "phone" ? MESSAGE_LIMITS[k] : textBoxes.includes(k) ? MESSAGE_LIMITS.text : MESSAGE_LIMITS.line;
+    if (v.length > max) errors[k] = capMessage(max);
+  }
+}
+
+/**
+ * A message that reached him neither way: not kept, not mailed. The form stays
+ * as it was typed, with a sentence by the button and his Instagram. It used to
+ * be replaced by a panel saying email was not connected, which was false when
+ * mail was set up and the send had failed, and the typed text went with it.
+ */
+function notReceived(values: Record<string, string>, retry: boolean): FormState {
+  return {
+    status: "error",
+    values,
+    errors: {
+      _form: retry
+        ? "This didn't reach us. What you wrote is still here, so try again in a few minutes."
+        : "This form can't reach us yet. What you wrote is still here.",
+    },
+    instagram: SITE.instagram,
   };
 }
 
@@ -538,6 +572,8 @@ export async function requestCoManagement(_prev: FormState, fd: FormData): Promi
   }
   if (values.name && values.name.length < 2) errors.name = "Your name, so we know who we are talking to.";
   if (values.email && !emailLooksReal(values.email)) errors.email = "An email address we can reply to.";
+  if (values.phone && !phoneLooksReal(values.phone)) errors.phone = PHONE_WRONG;
+  capErrors(values, errors, COMANAGE_APPLY.filter((q) => q.type === "textarea").map((q) => q.id));
 
   if (Object.keys(errors).length) return { status: "error", errors, values };
 
@@ -553,22 +589,25 @@ export async function requestCoManagement(_prev: FormState, fd: FormData): Promi
     ...COMANAGE_APPLY.map((q) => `${q.label}\n  ${values[q.id] || "not given"}`),
   ].join("\n");
 
-  const toOwner = await sendMail({
-    to: notifyTo(),
-    subject: `[${ref}] Co-management - ${values.name}${values.facility ? ` (${values.facility})` : ""} - ${values.rooms} rooms, ${values.lights} lights, ${values.state}`,
-    replyTo: values.email,
-    text: ticket,
-  });
+  // Kept, then mailed: lib/messages.ts. Received when either worked. The
+  // reference goes with the kept copy, because the applicant is told to quote it.
+  const sent = await deliver(
+    "co-management",
+    values,
+    {
+      to: notifyTo(),
+      subject: `[${ref}] Co-management - ${values.name}${values.facility ? ` (${values.facility})` : ""} - ${values.rooms} rooms, ${values.lights} lights, ${values.state}`,
+      replyTo: values.email,
+      text: ticket,
+    },
+    ref,
+  );
+  if (!sent.received) return notReceived(values, sent.retry);
 
   return {
     status: "done",
     reference: ref,
-    delivered: { toOwner, toVisitor: true },
-    summary: [
-      toOwner
-        ? "Got it. We'll read it and get back to you about a call and a price, or tell you why it isn't a fit yet."
-        : "This could not be sent: email is not connected on this site yet. Message us on Instagram for now.",
-    ],
+    summary: ["Got it. We'll read it and get back to you about a call and a price, or tell you why it isn't a fit yet."],
   };
 }
 
@@ -599,6 +638,12 @@ export async function requestCall(_prev: FormState, fd: FormData): Promise<FormS
   } else if (values.email && !emailLooksReal(values.email)) {
     errors.email = "That does not look like an email address.";
   }
+  // "Phone: call my cousin" used to answer "We'll call you back". With an email
+  // already given, the number can simply go.
+  if (values.phone && !phoneLooksReal(values.phone)) {
+    errors.phone = values.email ? PHONE_WRONG : "That phone number looks wrong. Check it, or leave an email instead.";
+  }
+  capErrors(values, errors, ["about"]);
   if (Object.keys(errors).length) return { status: "error", errors, values };
 
   // Counted per place, so a script cannot post this as fast as it likes. lib/throttle.ts.
@@ -606,7 +651,8 @@ export async function requestCall(_prev: FormState, fd: FormData): Promise<FormS
     return { status: "error", values, errors: { name: "That is a lot of messages from one place. Try again in an hour." } };
   }
 
-  const toOwner = await sendMail({
+  // Kept, then mailed: lib/messages.ts. Received when either worked.
+  const sent = await deliver("call", values, {
     to: notifyTo(),
     subject: `Call request - ${values.name}`,
     replyTo: values.email || undefined,
@@ -619,18 +665,9 @@ export async function requestCall(_prev: FormState, fd: FormData): Promise<FormS
       .filter(Boolean)
       .join("\n"),
   });
+  if (!sent.received) return notReceived(values, sent.retry);
 
-  return {
-    status: "done",
-    delivered: { toOwner, toVisitor: true },
-    summary: [
-      toOwner
-        ? values.phone
-          ? "Got it. We'll call you back."
-          : "Got it. We'll email you to set up a call."
-        : "This could not be sent: email is not connected on this site yet. Message us on Instagram for now.",
-    ],
-  };
+  return { status: "done", summary: [values.phone ? "Got it. We'll call you back." : "Got it. We'll email you to set up a call."] };
 }
 
 /* ── Ask a question ─────────────────────────────────────────────────────────── */
@@ -648,6 +685,7 @@ export async function sendMessage(_prev: FormState, fd: FormData): Promise<FormS
   if (values.name.length < 2) errors.name = "Your name.";
   if (!emailLooksReal(values.email)) errors.email = "An email address we can reply to.";
   if (values.message.length < 10) errors.message = "A sentence or two about what you need.";
+  capErrors(values, errors, ["message"]);
   if (Object.keys(errors).length) return { status: "error", errors, values };
 
   // Counted per place, so a script cannot post this as fast as it likes. lib/throttle.ts.
@@ -655,19 +693,14 @@ export async function sendMessage(_prev: FormState, fd: FormData): Promise<FormS
     return { status: "error", values, errors: { name: "That is a lot of messages from one place. Try again in an hour." } };
   }
 
-  const toOwner = await sendMail({
+  // Kept, then mailed: lib/messages.ts. Received when either worked.
+  const sent = await deliver("question", values, {
     to: notifyTo(),
     subject: `Question - ${values.name}${values.topic ? ` - ${values.topic}` : ""}`,
     replyTo: values.email,
     text: `${values.name} <${values.email}>\nTopic: ${values.topic || "not given"}\n\n${values.message}`,
   });
-  return {
-    status: "done",
-    delivered: { toOwner, toVisitor: true },
-    summary: [
-      toOwner
-        ? "Sent. We answer from the same inbox as bookings."
-        : "This could not be sent: email is not connected on this site yet. Message us on Instagram for now.",
-    ],
-  };
+  if (!sent.received) return notReceived(values, sent.retry);
+
+  return { status: "done", summary: ["Sent. We answer from the same inbox as bookings."] };
 }

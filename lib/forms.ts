@@ -16,6 +16,9 @@ export type FormState = {
   values?: Record<string, string>;
   reference?: string;
   summary?: string[];
+  /** His Instagram, offered beside a message that did not reach him: the one way
+   *  to him that does not go through this site. */
+  instagram?: string;
   /** A data: URL holding the .ics for a confirmed booking. Inline rather than a route,
    *  because the file is already in the response that rendered the confirmation — no
    *  storage, no second request, nothing to expire. */
@@ -72,6 +75,14 @@ export const PHOTO_LIMITS = { count: 4, bytesEach: 3_500_000, bytesTotal: 4_000_
  * `line` is a one-line intake answer, `text` the box for what the call is for.
  */
 export const BOOKING_CAPS = { name: 120, email: 254, phone: 40, company: 200, heard: 200, line: 1000, text: 5000 } as const;
+
+/**
+ * The most each field of the call-back, question and co-management forms takes, in
+ * characters. Nothing held them: a megabyte posted as a name went into his email's
+ * subject line and onto the stored copy (review, 2026-11-28). Every cap is well
+ * above any real answer. `line` is any other one-line field, `text` a text box.
+ */
+export const MESSAGE_LIMITS = { name: 120, email: 254, phone: 40, line: 200, text: 5000 } as const;
 
 export const capMessage = (max: number) => `Keep this to ${max.toLocaleString("en-US")} characters or fewer.`;
 

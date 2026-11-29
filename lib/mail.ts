@@ -71,7 +71,14 @@ export async function sendMailChecked(opts: Mail): Promise<{ ok: boolean; error?
     return { ok: true };
   } catch (err) {
     // Logged, not surfaced. The visitor has already done their part correctly.
-    console.error("[migas] SMTP send failed", err);
+    // The message goes in the log with the error, as it does when mail is not
+    // set up: a failed send used to log the error alone, and a message that only
+    // ever existed as this email was then nowhere (2026-11-28).
+    console.error(
+      `[migas] SMTP send failed\nto: ${opts.to}\nsubject: ${opts.subject}\n${opts.text}\n` +
+        `attachments: ${(opts.attachments ?? []).map((a) => a.filename).join(", ") || "none"}\n`,
+      err,
+    );
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }
 }
@@ -80,3 +87,6 @@ export async function sendMailChecked(opts: Mail): Promise<{ ok: boolean; error?
 export function notifyTo(fallback: string): string {
   return process.env.MIGAS_NOTIFY_TO ?? fallback;
 }
+
+/** Whether mail to this address can go at all: mail is set up and the address is a real one. */
+export const mailReaches = (to: string) => mailConfigured() && !to.startsWith("PLACEHOLDER");

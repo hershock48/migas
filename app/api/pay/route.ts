@@ -1,5 +1,5 @@
 import { getBooking } from "@/lib/bookings";
-import { checkoutFor, payConfigured, payKeyOk } from "@/lib/pay";
+import { checkoutFor, payConfigured, payKeyOk, payLinkShaped } from "@/lib/pay";
 
 /**
  * A booking's pay link. The confirmation email, the confirmation screen, the
@@ -27,10 +27,8 @@ export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   const ref = q.get("ref") ?? "";
   const k = q.get("k") ?? "";
-  // A wrong key and a removed booking get the same answer, so the link cannot
-  // be used to find out which references exist. Checked before storage is
-  // touched: a guess costs nothing but this comparison.
-  if (!payKeyOk(ref, k)) return to("/consulting?pay=gone#book");
+  // A link that is not even the right shape is refused before storage is touched.
+  if (!payLinkShaped(ref, k)) return to("/consulting?pay=gone#book");
   if (!payConfigured()) return to("/consulting?pay=off#book");
 
   const again = `/consulting?pay=later&ref=${ref}&k=${k}#book`;
@@ -41,7 +39,10 @@ export async function GET(req: Request) {
     console.error("[migas] pay link: the booking could not be read", ref, err);
     return to(again);
   }
-  if (!booking || !booking.payByCard) return to("/consulting?pay=gone#book");
+  // The key is the booking's own (lib/pay.ts), so it is checked against the
+  // record. A wrong key and a removed booking get the same answer, so the link
+  // cannot be used to find out which references exist.
+  if (!booking || !booking.payByCard || !payKeyOk(booking, k)) return to("/consulting?pay=gone#book");
   if (booking.paidAt) return to(`/consulting?paid=${ref}#book`);
 
   const checkout = await checkoutFor(booking);

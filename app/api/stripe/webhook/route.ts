@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { getBooking, saveBooking } from "@/lib/bookings";
 import { notifyTo, sendMail } from "@/lib/mail";
-import { webhookEventFrom } from "@/lib/pay";
+import { firstPaidNotice, webhookEventFrom } from "@/lib/pay";
 import { describeSlot } from "@/lib/slots";
-import { SITE } from "@/lib/site";
+import { SITE, money } from "@/lib/site";
 
 /**
  * Stripe tells us a Checkout Session was paid; we mark the booking and tell
@@ -60,10 +60,30 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, ignored: "already paid" });
   }
   await saveBooking({ ...booking, paidAt: Date.now(), paymentId: String(session.id ?? "") });
-  await sendMail({
-    to: notifyTo(SITE.email),
-    subject: `[${ref}] Paid: ${booking.sessionName} - ${booking.name} - ${describeSlot(booking.slot)}`,
-    text: `${booking.name} <${booking.email}> paid $${booking.price} for the ${booking.sessionName} ${describeSlot(booking.slot)}. Stripe session ${session.id ?? ""}.`,
-  });
+  // A repeat that read the record from before its Paid mark. Checked after the
+  // save, so a save that failed is tried again on Stripe's retry, emails and all.
+  if (!(await firstPaidNotice(ref, String(session.id ?? "")))) return NextResponse.json({ ok: true, ignored: "already paid" });
+  /* The grower is told as well. The page Stripe sends them back to says "we'll
+     email you when it is", and only he was emailed. Their copy holds stored
+     values only, like the confirmation, so nothing typed into the form goes out
+     from his mailbox. Both at once: Stripe gives up on an answer after a while. */
+  await Promise.all([
+    sendMail({
+      to: notifyTo(SITE.email),
+      subject: `[${ref}] Paid: ${booking.sessionName} - ${booking.name} - ${describeSlot(booking.slot)}`,
+      text: `${booking.name} <${booking.email}> paid $${booking.price} for the ${booking.sessionName} ${describeSlot(booking.slot)}. Stripe session ${session.id ?? ""}.`,
+    }),
+    sendMail({
+      to: booking.email,
+      subject: `${SITE.name} - payment received (${ref})`,
+      text: [
+        `We received your payment of ${money(booking.price)} for the ${booking.sessionName} on ${describeSlot(booking.slot)}.`,
+        "",
+        `Reference: ${ref}`,
+        "",
+        "Reply to this email if you need to move the call.",
+      ].join("\n"),
+    }),
+  ]);
   return NextResponse.json({ ok: true });
 }

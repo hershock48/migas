@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { blobTimeout } from "./blob";
 import { bookingExists, type Booking } from "./bookings";
 import { SITE } from "./site";
@@ -69,38 +69,53 @@ export function payStatus(): { keySet: boolean; on: boolean; mode: "test" | "liv
 const REF = /^MG-[A-Z0-9]{6}$/;
 
 /**
- * A short keyed hash of some text, under the storage token: the one secret
- * every deployment that stores bookings already has.
+ * THE KEY IN A PAY LINK. A reference is only sixteen million possibilities
+ * and the visitor is shown theirs, so without a key anyone could walk the
+ * references and be sent to a payment page with somebody else's email address
+ * filled in.
+ *
+ * The key is a hash of the reference under the storage token. It used to be
+ * worked out again each time it was checked, so a new token ended every pay
+ * link already sent. Each booking made from 2026-11-28 on keeps its key on its
+ * record (Booking.payKey), and the link is checked against that, whatever the
+ * token is later. It is still the same hash, so the code from before this
+ * change accepts the link too, and a rollback past it does not end the links.
+ * A booking from before has no key on its record and is checked as it was
+ * then, against the hash under the token of the day.
  *
  * The label in front of the reference matters. lib/bookings.ts names each
  * stored record with the same kind of hash of the bare reference, and that
  * name is the address of a public-read file holding a name, an email and a
  * phone number. If the pay link carried the same hash, every confirmation
- * email would be handing out the address of its own record. A different
- * label gives a different hash, and neither can be worked out from the other.
+ * email would hand out the address of its own record. A different label
+ * gives a different hash, and neither can be worked out from the other.
  */
 const sign = (label: string, ref: string) => createHmac("sha256", storageToken()).update(`${label}:${ref}`).digest("hex").slice(0, 32);
 
-const payKey = (ref: string) => sign("migas-pay-v1", ref);
+/** A new booking's pay key, kept on its record. Never a hash under an empty token: with no storage there is no card step, so this is a guard only. */
+export const newPayKey = (ref: string) => (storageToken() ? sign("migas-pay-v1", ref) : randomBytes(16).toString("hex"));
 
-/**
- * Whether `k` is the key that goes with this reference. A reference is only
- * sixteen million possibilities and the visitor is shown theirs, so without
- * the key anyone could walk the references and be sent to a payment page
- * with somebody else's email address filled in.
- */
-export function payKeyOk(ref: string, k: string | null | undefined): boolean {
-  if (!storageToken() || !REF.test(ref) || !k) return false;
-  const a = Buffer.from(payKey(ref));
-  const b = Buffer.from(k);
-  return a.length === b.length && timingSafeEqual(a, b);
+/** The key that goes with this booking's pay link: its own, or for an older booking the one it was sent with. */
+const keyFor = (b: Pick<Booking, "ref" | "payKey">) => b.payKey ?? (storageToken() ? sign("migas-pay-v1", b.ref) : "");
+
+/** Whether a pay link is the right shape to be worth looking up. Checked before storage is touched. */
+export const payLinkShaped = (ref: string, k: string | null | undefined) => REF.test(ref) && /^[0-9a-f]{32}$/.test(k ?? "");
+
+/** Whether `k` is the key that goes with this booking. For a booking no longer
+ *  on file, `{ ref }` checks the key one made under today's token carries. */
+export function payKeyOk(b: Pick<Booking, "ref" | "payKey">, k: string | null | undefined): boolean {
+  const want = keyFor(b);
+  if (!want || !k) return false;
+  const x = Buffer.from(want);
+  const y = Buffer.from(k);
+  return x.length === y.length && timingSafeEqual(x, y);
 }
 
 /** The booking's pay address on this site, from the site root. For a link on a page. */
-export const payPath = (ref: string) => `/api/pay?ref=${encodeURIComponent(ref)}&k=${payKey(ref)}`;
+export const payPath = (b: Booking) => `/api/pay?ref=${encodeURIComponent(b.ref)}&k=${keyFor(b)}`;
 
 /** The same address in full, for an email. */
-export const payLink = (ref: string) => `${SITE.url}${payPath(ref)}`;
+export const payLink = (b: Booking) => `${SITE.url}${payPath(b)}`;
 
 /* ── Stripe ──────────────────────────────────────────────────────────────── */
 
@@ -154,7 +169,7 @@ async function stripe(method: "GET" | "POST", path: string, body?: Record<string
 
 /**
  * Each Checkout Session made for a booking leaves one tiny file in storage,
- * checkouts/<reference>-<hash>/<time>-<session id>.json. The file is empty;
+ * checkouts/<reference>-<32 hex>/<time>-<session id>.json. The file is empty;
  * its name is the record. Two things need it:
  *
  *  - opening the pay link twice must reach the same payment page, not a
@@ -171,17 +186,24 @@ async function stripe(method: "GET" | "POST", path: string, body?: Record<string
  * through the store's listing, which is not cached.
  */
 const SESSION_ID = /^cs_[A-Za-z0-9_]+$/;
+
+/* Markers are found by listing checkouts/<reference>-, whatever the folder is
+   called. The folder is named with a hash under the storage token, and it used
+   to be found by working that hash out again, so a new token hid the markers
+   already written and an open or paid page could be missed. A new marker's
+   folder is still named that way, so the code from before can find it after a
+   rollback. */
 const dirFor = (ref: string) => `checkouts/${ref}-${sign("migas-checkouts-v1", ref)}/`;
 
 type Marker = { id: string; at: number; url: string };
 
 async function markers(ref: string): Promise<Marker[]> {
+  if (!REF.test(ref)) return [];
   const { list } = await import("@vercel/blob");
-  const dir = dirFor(ref);
-  const page = await list({ prefix: dir, limit: 100, ...blobTimeout() });
+  const page = await list({ prefix: `checkouts/${ref}-`, limit: 100, ...blobTimeout() });
   const out: Marker[] = [];
   for (const b of page.blobs) {
-    const m = /^(\d+)-(cs_[A-Za-z0-9_]+)\.json$/.exec(b.pathname.slice(dir.length));
+    const m = /\/(\d+)-(cs_[A-Za-z0-9_]+)\.json$/.exec(b.pathname);
     if (m) out.push({ at: Number(m[1]), id: m[2], url: b.url });
   }
   return out.sort((a, b) => b.at - a.at);
@@ -244,7 +266,7 @@ export async function checkoutFor(booking: Booking): Promise<Checkout> {
     // failing a payment over.
     await forget(stale).catch((err) => console.error("[migas] ended checkout markers not swept", err));
 
-    const k = payKey(ref);
+    const k = keyFor(booking);
     const s = await stripe("POST", "/checkout/sessions", {
       mode: "payment",
       "line_items[0][price_data][currency]": "usd",
@@ -340,22 +362,65 @@ export async function closeCheckouts(ref: string): Promise<{ closed: number; fai
 
 /* ── the webhook ─────────────────────────────────────────────────────────── */
 
-/** Stripe's webhook signature: v1 = HMAC-SHA256 over "<t>.<payload>" with the endpoint secret. */
+/**
+ * Stripe's webhook signature: v1 = HMAC-SHA256 over "<t>.<payload>" with the endpoint secret.
+ *
+ * The header can carry more than one v1. While a signing secret is being rolled,
+ * Stripe signs with the old and the new one, one v1 each, for as long as the old
+ * one is kept (up to a week), and either may be ours. Only the last v1 used to be read, so a notice could be
+ * refused for the whole roll, the call stayed Not paid, and the reminder asked a
+ * paid grower to pay. Any v1 that matches is accepted, as Stripe's own libraries
+ * do. v0 and anything else in the header is not a signature and is not read.
+ */
 export function webhookEventFrom(payload: string, sigHeader: string | null, secret: string | undefined): Record<string, unknown> | null {
   if (!sigHeader || !secret) return null;
-  const parts = Object.fromEntries(sigHeader.split(",").map((p) => p.split("=") as [string, string]));
-  const t = parts.t;
-  const v1 = parts.v1;
-  if (!t || !v1) return null;
+  let t = "";
+  const v1: string[] = [];
+  for (const part of sigHeader.split(",")) {
+    // Split at the first "=" only.
+    const at = part.indexOf("=");
+    if (at < 0) continue;
+    const key = part.slice(0, at).trim();
+    if (key === "t") t = part.slice(at + 1).trim();
+    else if (key === "v1") v1.push(part.slice(at + 1).trim());
+  }
+  if (!/^\d+$/.test(t) || !v1.length) return null;
   // Five minutes of tolerance, same as Stripe's SDK default.
   if (Math.abs(Date.now() / 1000 - Number(t)) > 300) return null;
-  const expected = createHmac("sha256", secret).update(`${t}.${payload}`).digest("hex");
-  const a = Buffer.from(expected);
-  const b = Buffer.from(v1);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  const a = Buffer.from(createHmac("sha256", secret).update(`${t}.${payload}`).digest("hex"));
+  const ok = v1.some((sig) => {
+    const b = Buffer.from(sig);
+    return a.length === b.length && timingSafeEqual(a, b);
+  });
+  if (!ok) return null;
   try {
     return JSON.parse(payload) as Record<string, unknown>;
   } catch {
     return null;
   }
+}
+
+/**
+ * Whether this is the first paid notice acted on for this payment page, and the
+ * note that it was. The webhook mails him and the grower only on the first.
+ *
+ * WHY (2026-11-28). A repeat of a notice is caught by the Paid mark on the
+ * booking, but the booking is read through the store's CDN, which can serve the
+ * copy from before the mark for up to a minute, and Stripe can send a notice
+ * twice. A repeat inside that minute mailed both of them again. The note is an
+ * empty file, receipts/<reference>-<session id>.json, looked for through the
+ * listing, which is not cached. If storage does not answer, the mail goes
+ * anyway: a second receipt is better than none.
+ */
+export async function firstPaidNotice(ref: string, sessionId: string): Promise<boolean> {
+  if (!REF.test(ref) || !SESSION_ID.test(sessionId)) return true;
+  const path = `receipts/${ref}-${sessionId}.json`;
+  try {
+    const { list, put } = await import("@vercel/blob");
+    if ((await list({ prefix: path, limit: 1, ...blobTimeout() })).blobs.length) return false;
+    await put(path, "{}", { access: "public", contentType: "application/json", addRandomSuffix: false, ...blobTimeout() });
+  } catch (err) {
+    console.error("[migas] a paid notice could not be noted, so its emails go without the check", ref, err);
+  }
+  return true;
 }

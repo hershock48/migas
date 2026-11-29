@@ -70,10 +70,10 @@ type Props = {
    *  and passed down, so the copy can say what will actually happen instead of
    *  describing both outcomes with an "if" a visitor has no way to resolve. */
   cardPayment?: boolean;
-  /** Whether outgoing mail and the day-before reminder are switched on, so the
-   *  form only promises an invite and a reminder when they will be sent. */
+  /** Whether outgoing mail is switched on, so the form only promises an invite
+   *  when one will be sent. The reminder is promised after the send, by the
+   *  server, because a call booked less than a day ahead gets none. */
   mailOn?: boolean;
-  reminderOn?: boolean;
 };
 
 // "Your room" was cut to "Your ro…" in the stepper on a 320 px phone.
@@ -85,7 +85,7 @@ const STEPS = ["Session", "Room", "Time", "Details"];
 type Photo = { file: File; url: string; stuck: boolean; key: string };
 const keyOf = (f: File) => `${f.name}|${f.size}|${f.lastModified}`;
 
-export default function Booking({ days, initialSession, cardPayment = false, mailOn = false, reminderOn = false }: Props) {
+export default function Booking({ days, initialSession, cardPayment = false, mailOn = false }: Props) {
   /* SENT BY HAND, NOT BY THE FORM: see onSubmit. `posted` is the answer to a
      native post, which only happens with no script; `sent` is the answer to a
      send made by onSubmit. Everything below reads `state`, the one that exists. */
@@ -1513,7 +1513,8 @@ export default function Booking({ days, initialSession, cardPayment = false, mai
             </button>
           </div>
           <p className="mt-4 max-w-xl text-xs leading-relaxed text-muted">
-            {mailOn ? `We email you a calendar invite as soon as you send this${reminderOn ? ", and a reminder the day before" : ""}. ` : ""}
+            {/* The reminder is promised after the send, by the server: a call booked less than a day ahead gets none. */}
+            {mailOn ? "We email you a calendar invite as soon as you send this. " : ""}
             {/* "To hold the time" came off the card line: an unpaid booking holds its time too. */}
             {cardPayment ? "You pay on the next screen." : "We send the invoice when we confirm the time, and you pay it before the call."}
             {mailOn ? ` To move the call, reply to your confirmation email. ${MOVE_NOTICE}` : ""}

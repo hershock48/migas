@@ -78,9 +78,10 @@ export default function Home() {
   /* What the call section may promise. This page is built once, at deploy, so
      these are the settings of that deploy; connecting mail takes a redeploy
      anyway. The sentence used to promise an invite on both calendars and a
-     reminder unconditionally, with neither switched on. */
+     reminder unconditionally, with neither switched on. It no longer promises
+     the reminder: a call booked less than a day ahead gets none, and the lead
+     time that allows one is set on /admin, after this page is built. */
   const mailOn = mailConfigured();
-  const reminderOn = mailOn && Boolean(process.env.CRON_SECRET) && Boolean(process.env.BLOB_READ_WRITE_TOKEN);
   /* THE THREE WAYS IN, WITH THEIR PRICES. Jake's intro is "the sun, his canopy, three
      ways in", and the three ways were three pill buttons that said what each path was
      called and nothing about what it cost. His own writing is the brief here: one real
@@ -322,7 +323,7 @@ export default function Home() {
             each already end in one. The sentence is what it was for. */}
         <p className="reveal mt-6 max-w-3xl text-[15px] leading-relaxed text-muted">
           You pick a time from the live calendar, and it comes off the calendar as soon as you book.
-          {mailOn ? ` We email you a calendar invite${reminderOn ? ", and a reminder the day before" : ""}.` : ""}
+          {mailOn ? " We email you a calendar invite." : ""}
         </p>
       </section>
 

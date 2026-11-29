@@ -7,7 +7,8 @@
  *   node tools/pay-check.mjs
  *
  * It starts the stand-ins and the site itself (next start, ports 3011 to
- * 3013), so nothing else should be running on those ports. It needs
+ * 3013, or the ones in PAY_CHECK_PORTS), so nothing else should be running
+ * on those ports. It needs
  * playwright-core, which this repo does not depend on; point PLAYWRIGHT_CORE
  * at a copy if node cannot find one, for example the one in the glazedweb
  * repo: PLAYWRIGHT_CORE=C:/path/to/glazedweb/node_modules/playwright-core
@@ -31,7 +32,10 @@ import { startStripeStandin } from "./stripe-standin.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE || "playwright-core");
 
-const BASE = "http://127.0.0.1:3011";
+/* The ports, settable so the check can run beside another copy of the site:
+   PAY_CHECK_PORTS="<site>,<second site>,<third site>,<storage>,<mail>,<Stripe>". */
+const [P_SITE, P_SITE2, P_SITE3, P_BLOB, P_MAIL, P_STRIPE] = (process.env.PAY_CHECK_PORTS ?? "3011,3012,3013,4599,2525,4598").split(",").map(Number);
+const BASE = `http://127.0.0.1:${P_SITE}`;
 const PIN = "482913";
 const TEST_KEY = "sk_test_local_standin_only";
 const WEBHOOK_SECRET = "whsec_local_test_only";
@@ -69,9 +73,9 @@ async function shot(page, name, phone = false) {
 
 /* ── the stand-ins and the site ──────────────────────────────────────────── */
 
-const blob = await startBlobStandin({ port: 4599 });
-const mail = await startSmtpSink({ port: 2525 });
-const stripe = await startStripeStandin({ port: 4598, webhookUrl: `${BASE}/api/stripe/webhook`, webhookSecret: WEBHOOK_SECRET, returnOrigin: BASE });
+const blob = await startBlobStandin({ port: P_BLOB });
+const mail = await startSmtpSink({ port: P_MAIL });
+const stripe = await startStripeStandin({ port: P_STRIPE, webhookUrl: `${BASE}/api/stripe/webhook`, webhookSecret: WEBHOOK_SECRET, returnOrigin: BASE });
 
 const sites = [];
 async function startSite(port, env, nodeOptions = "") {
@@ -86,7 +90,7 @@ async function startSite(port, env, nodeOptions = "") {
       BLOB_READ_WRITE_TOKEN: BLOB_TOKEN,
       VERCEL_BLOB_API_URL: blob.base,
       SMTP_HOST: "127.0.0.1",
-      SMTP_PORT: "2525",
+      SMTP_PORT: String(P_MAIL),
       SMTP_FROM: "calls@mi-gas.test",
       MIGAS_NOTIFY_TO: OWNER,
       CRON_SECRET: CRON,
@@ -231,7 +235,7 @@ async function removeCall(page, ref) {
 
 let failed = null;
 try {
-  const site = await startSite(3011, { STRIPE_SECRET_KEY: TEST_KEY, STRIPE_API_BASE: stripe.base, STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET });
+  const site = await startSite(P_SITE, { STRIPE_SECRET_KEY: TEST_KEY, STRIPE_API_BASE: stripe.base, STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET });
 
   section("1. Booking with the card step on");
   const one = await bookWithWizard("grower1@example.test");
@@ -247,6 +251,7 @@ try {
   check("the email names no Stripe address", !/stripe\.com|\/pay\/cs_/.test(confirmation?.text ?? ""));
   const recordName = blob.names(`bookings/${one.ref}-`)[0] ?? "";
   check("the link's key is not the hash in the stored record's address", Boolean(recordName) && !recordName.includes(new URLSearchParams(one.payHref.split("?")[1]).get("k")));
+  check("the link's key is the booking's own, kept on its record, so a new storage token does not end it", /^[0-9a-f]{32}$/.test(rec1?.payKey ?? "") && rec1.payKey === new URLSearchParams(one.payHref.split("?")[1]).get("k"), JSON.stringify(rec1));
   check("his email says a card link went out", /Payment: card link sent/.test(mail.to(OWNER).find((m) => m.subject.includes(one.ref))?.text ?? ""));
 
   section("2. The link opens a payment page");
@@ -286,7 +291,8 @@ try {
   section("4. The day-before reminder");
   const refused = await fetch(`${BASE}/api/cron/reminders`, { headers: { authorization: "Bearer wrong" } });
   check("the reminder job still refuses a wrong secret", refused.status === 401);
-  blob.patch(`bookings/${one.ref}-`, { startMs: Date.now() + 3 * 3_600_000 });
+  // Booked two days ago: a call booked less than a day ahead gets no reminder.
+  blob.patch(`bookings/${one.ref}-`, { startMs: Date.now() + 3 * 3_600_000, createdAt: Date.now() - 2 * 86_400_000 });
   const ran = await (await fetch(`${BASE}/api/cron/reminders`, { headers: { authorization: `Bearer ${CRON}` } })).json();
   const reminder = mail.to("grower1@example.test").find((m) => /^A reminder/.test(m.text));
   const reminded = linkIn(reminder?.text);
@@ -304,11 +310,13 @@ try {
   check("the visitor is thanked", /Paid, thank you/.test(await banner(one.page)));
   check("the booking is marked paid with that session", Boolean(stored(one.ref)?.paidAt) && stored(one.ref)?.paymentId === s2.id);
   check("he is emailed once", mail.to(OWNER).length === mailsBefore + 1 && mail.to(OWNER).at(-1).subject.startsWith(`[${one.ref}] Paid:`));
+  const receipt = mail.to("grower1@example.test").filter((m) => m.subject.includes("payment received"));
+  check("the grower gets the email the page promised", receipt.length === 1 && receipt[0].subject === `MI Gas - payment received (${one.ref})` && /We received your payment of \$250 for the Half hour on /.test(receipt[0].text), JSON.stringify(receipt));
   await one.page.goto(`${BASE}${one.payHref}`);
   check("the pay link now says paid and opens nothing", /consulting\?paid=/.test(one.page.url()) && stripe.sessions.size === 2, one.page.url());
   const again = signedNotice(noticeFor(s2.id, one.ref));
   const repeat = await (await postNotice(again.payload, again.header)).json();
-  check("the same notice twice is ignored", repeat.ignored === "already paid" && mail.to(OWNER).length === mailsBefore + 1, JSON.stringify(repeat));
+  check("the same notice twice is ignored", repeat.ignored === "already paid" && mail.to(OWNER).length === mailsBefore + 1 && mail.to("grower1@example.test").filter((m) => m.subject.includes("payment received")).length === 1, JSON.stringify(repeat));
   const other = signedNotice(noticeFor("cs_test_someOtherSession", one.ref));
   const twice = await (await postNotice(other.payload, other.header)).json();
   check("a second, different payment for it emails him", twice.ignored === "paid twice" && mail.to(OWNER).at(-1).subject === `[${one.ref}] Paid twice`, JSON.stringify(twice));
@@ -320,6 +328,15 @@ try {
   check("a bad signature is refused", (await postNotice(good.payload, good.header.replace(/v1=..../, "v1=0000"))).status === 400);
   const wrongSecret = signedNotice(noticeFor("cs_test_forged", two.ref), "whsec_someone_elses");
   check("a signature made with another secret is refused", (await postNotice(wrongSecret.payload, wrongSecret.header)).status === 400);
+  // While a signing secret is rolled, Stripe sends one v1 per secret, in either order.
+  // An event the site ignores, so only the signature decides the answer.
+  const rolled = signedNotice({ type: "checkout.session.expired", data: { object: {} } });
+  const oldV1 = createHmac("sha256", "whsec_the_one_being_rolled").update(`${rolled.header.slice(2, rolled.header.indexOf(","))}.${rolled.payload}`).digest("hex");
+  const ours = rolled.header.slice(rolled.header.indexOf(",") + 1);
+  const t = rolled.header.slice(0, rolled.header.indexOf(","));
+  const twoV1 = [await postNotice(rolled.payload, `${t},${ours},v1=${oldV1}`), await postNotice(rolled.payload, `${t},v1=${oldV1},${ours}`)];
+  check("a notice signed with two secrets is accepted, ours first or second", twoV1.every((r) => r.status === 200), twoV1.map((r) => r.status).join());
+  check("and refused when neither is ours", (await postNotice(rolled.payload, `${t},v1=${oldV1},v1=${oldV1.replace(/^./, "0")}`)).status === 400);
   const old = signedNotice(noticeFor("cs_test_forged", two.ref), WEBHOOK_SECRET, Math.floor(Date.now() / 1000) - 600);
   check("a notice ten minutes old is refused", (await postNotice(old.payload, old.header)).status === 400);
   const pending = signedNotice(noticeFor("cs_test_pending", two.ref, { payment_status: "unpaid" }));
@@ -421,7 +438,7 @@ try {
   check("no key, a wrong key, a key for another booking and a malformed reference all get one answer", bad.every((b) => b === gone), bad.join(" | "));
 
   section("12. With the webhook secret missing, the card step stays off");
-  const half = await startSite(3012, { STRIPE_SECRET_KEY: TEST_KEY, STRIPE_API_BASE: stripe.base });
+  const half = await startSite(P_SITE2, { STRIPE_SECRET_KEY: TEST_KEY, STRIPE_API_BASE: stripe.base });
   const seven = await book("grower7@example.test", (await openSlots(half.origin))[0], half.origin);
   check("a booking goes on the invoice path", seven.confirmed && !seven.payHref && /invoiced before the call/.test(seven.text), seven.text.slice(0, 400));
   check("its email promises an invoice, not a link", /send an invoice/.test(mail.to("grower7@example.test")[0]?.text ?? "") && !linkIn(mail.to("grower7@example.test")[0]?.text));
@@ -435,7 +452,7 @@ try {
   section("13. A live-looking key is never sent to STRIPE_API_BASE");
   const log = path.join(tmpdir(), `migas-no-egress-${process.pid}.log`);
   rmSync(log, { force: true });
-  const live = await startSite(3013, { STRIPE_SECRET_KEY: "sk_live_not_a_real_key", STRIPE_API_BASE: stripe.base, STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, NO_EGRESS_LOG: log }, `--require=${path.join(root, "tools", "no-egress.cjs").replace(/\\/g, "/")}`);
+  const live = await startSite(P_SITE3, { STRIPE_SECRET_KEY: "sk_live_not_a_real_key", STRIPE_API_BASE: stripe.base, STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, NO_EGRESS_LOG: log }, `--require=${path.join(root, "tools", "no-egress.cjs").replace(/\\/g, "/")}`);
   const callsBefore = stripe.calls.length;
   const livePage = await visitor();
   await livePage.goto(`${live.origin}${five.payHref}`);

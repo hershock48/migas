@@ -9,6 +9,7 @@ import { payStatus } from "@/lib/pay";
 import { AVAILABILITY, SITE, money } from "@/lib/site";
 import { describeSlot } from "@/lib/slots";
 import { addBlock, adminLogin, adminLogout, cancelBooking, openEveryDay, removeBlock, saveAvailabilityAction, sendTestMail } from "./actions";
+import UnsentMessages from "@/components/UnsentMessages";
 
 export const metadata: Metadata = {
   title: "Availability",
@@ -397,6 +398,8 @@ export default async function Admin({
           That call was not found. It may already have been removed.
         </p>
       )}
+
+      <UnsentMessages />
 
       {/* ── Time off: the part he manages day to day ──
           His note of 2026-11-16: open 7 AM to 10 PM, and block off the windows he
