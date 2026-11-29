@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { bookedAt, bookingsStarting, getsReminder, saveBooking, type Booking } from "@/lib/bookings";
+import { bookedAt, bookingsStarting, getBooking, getsReminder, saveBooking, type Booking } from "@/lib/bookings";
 import { notifyTo, sendMail } from "@/lib/mail";
 import { payConfigured, payLink } from "@/lib/pay";
 import { describeSlot } from "@/lib/slots";
@@ -79,11 +79,18 @@ export async function GET(req: Request) {
         text: `${b.name} <${b.email}> ${b.phone}\n${b.sessionName}, ${b.minutes} minutes, ${when}\n${b.paidAt ? "Paid." : "Not paid yet."}`,
       }));
     if (toGrower || toOwner) {
-      await saveBooking({
-        ...b,
-        ...(toGrower ? { reminderSentAt: Date.now() } : {}),
-        ...(toOwner ? { ownerRemindedAt: Date.now() } : {}),
-      });
+      /* Read again before writing back. The record above was read at the start
+         of the run, and a call he moved or removed on /admin while this was
+         sending would be put back as it was. Moved, it keeps its cleared marks
+         and is reminded for the new time; removed, it stays removed. */
+      const fresh = await getBooking(b.ref).catch(() => null);
+      if (fresh && fresh.startMs === b.startMs) {
+        await saveBooking({
+          ...fresh,
+          ...(toGrower ? { reminderSentAt: Date.now() } : {}),
+          ...(toOwner ? { ownerRemindedAt: Date.now() } : {}),
+        });
+      }
     }
     if (toGrower) sent.push(b.ref);
   }

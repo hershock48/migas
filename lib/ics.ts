@@ -110,6 +110,9 @@ export type IcsEvent = {
   description: string;
   /** Whoever is being invited. Omitted from ATTENDEE if absent. */
   attendeeEmail?: string;
+  /** 0 for the first invite. A moved call sends the same UID with a higher
+   *  number, which a calendar takes as an update to the event it already has. */
+  sequence?: number;
 };
 
 export function buildIcs(ev: IcsEvent, now: Date = new Date()): string {
@@ -149,7 +152,7 @@ export function buildIcs(ev: IcsEvent, now: Date = new Date()): string {
       ? `ATTENDEE;ROLE=REQ-PARTICIPANT;RSVP=TRUE:mailto:${ev.attendeeEmail}`
       : null,
     "STATUS:CONFIRMED",
-    "SEQUENCE:0",
+    `SEQUENCE:${ev.sequence ?? 0}`,
     "BEGIN:VALARM",
     "TRIGGER:-PT30M",
     "ACTION:DISPLAY",

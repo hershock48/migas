@@ -102,7 +102,8 @@ export default function Nav({ items, logo }: { items: readonly { href: string; l
               </Link>
             );
           })}
-          <Link href="/consulting#book" className="btn-primary !px-5 !py-2">
+          {/* Not on his own admin page, where it is no use to him (audit, 2026-11-28). */}
+          <Link href="/consulting#book" className={`btn-primary !px-5 !py-2${path?.endsWith("/admin") ? " hidden" : ""}`}>
             Book a call
           </Link>
         </nav>
@@ -114,7 +115,7 @@ export default function Nav({ items, logo }: { items: readonly { href: string; l
             5px. From 360, the width most Android phones report, the full label leaves
             35px, so that is where it switches. */}
         <div className="flex items-center gap-2.5 md:hidden">
-          <Link href="/consulting#book" onClick={() => setOpen(false)} className="btn-primary !px-4 !py-2.5">
+          <Link href="/consulting#book" onClick={() => setOpen(false)} className={`btn-primary !px-4 !py-2.5${path?.endsWith("/admin") ? " hidden" : ""}`}>
             <span className="min-[360px]:hidden">Book</span>
             <span className="hidden min-[360px]:inline">Book a call</span>
           </Link>
@@ -161,7 +162,7 @@ export default function Nav({ items, logo }: { items: readonly { href: string; l
               {i.label}
             </Link>
           ))}
-          <Link href="/consulting#book" onClick={() => setOpen(false)} className="btn-primary mt-2">
+          <Link href="/consulting#book" onClick={() => setOpen(false)} className={`btn-primary mt-2${path?.endsWith("/admin") ? " hidden" : ""}`}>
             Book a call
           </Link>
         </nav>

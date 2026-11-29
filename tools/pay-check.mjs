@@ -186,7 +186,14 @@ async function bookWithWizard(email) {
   return { page, slot, ...(await send(page)) };
 }
 
+// Every save writes the copy under bookings/ first and then a new file under
+// booking-saves/ (lib/bookings.ts), so the copy under bookings/ is the record as
+// it stands, and a change made here goes into every file the booking has.
 const stored = (ref) => blob.json(`bookings/${ref}-`);
+const filesOf = (ref) => [...blob.names(`bookings/${ref}-`), ...blob.names(`booking-saves/${ref}-`)];
+const patchBooking = (ref, change) => {
+  for (const name of filesOf(ref)) blob.patch(name, change);
+};
 const markersOf = (ref) => blob.names(`checkouts/${ref}-`);
 const sessionOf = (pageUrl) => stripe.sessions.get(pageUrl.split("/pay/")[1]);
 /** The pay link as written in an email, and where that is on the site under test. */
@@ -226,9 +233,16 @@ async function admin(origin = BASE) {
 }
 async function removeCall(page, ref) {
   await page.goto(new URL("/admin", page.url()).href); // the list as it is now
-  await page.locator("li", { hasText: ref }).getByRole("button", { name: /Remove/ }).click();
-  await page.locator(`[role="status"], [role="alert"]`, { hasText: `Removed ${ref}` }).waitFor();
-  return page.locator(`[role="status"], [role="alert"]`, { hasText: `Removed ${ref}` }).innerText();
+  // Two presses since 2026-11-28: Remove opens the question, the button in it removes.
+  const row = page.locator(`#call-${ref}`);
+  await row.locator("summary", { hasText: /^Remove/ }).click();
+  // The panel eases open for 0.3 s. With scripts off, a click tried while it is
+  // still moving waits on "element is not stable" and never gets past it.
+  await sleep(500);
+  await row.getByRole("button", { name: `Yes, remove the call ${ref}`, exact: false }).click();
+  const note = page.locator(`#calls [role="status"], #calls [role="alert"]`, { hasText: /^Removed the call with/ });
+  await note.waitFor();
+  return note.innerText();
 }
 
 /* ── the run ─────────────────────────────────────────────────────────────── */
@@ -292,7 +306,7 @@ try {
   const refused = await fetch(`${BASE}/api/cron/reminders`, { headers: { authorization: "Bearer wrong" } });
   check("the reminder job still refuses a wrong secret", refused.status === 401);
   // Booked two days ago: a call booked less than a day ahead gets no reminder.
-  blob.patch(`bookings/${one.ref}-`, { startMs: Date.now() + 3 * 3_600_000, createdAt: Date.now() - 2 * 86_400_000 });
+  patchBooking(one.ref, { startMs: Date.now() + 3 * 3_600_000, createdAt: Date.now() - 2 * 86_400_000 });
   const ran = await (await fetch(`${BASE}/api/cron/reminders`, { headers: { authorization: `Bearer ${CRON}` } })).json();
   const reminder = mail.to("grower1@example.test").find((m) => /^A reminder/.test(m.text));
   const reminded = linkIn(reminder?.text);
@@ -394,7 +408,7 @@ try {
   section("9. Removed in the instant the payment page was being made");
   const four = await book("grower4@example.test", (await openSlots())[0]);
   stripe.onCreate = () => {
-    for (const name of blob.names(`bookings/${four.ref}-`)) blob.files.delete(name);
+    for (const name of filesOf(four.ref)) blob.files.delete(name);
   };
   await four.page.goto(`${BASE}${four.payHref}`);
   stripe.onCreate = null;

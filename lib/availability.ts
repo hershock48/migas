@@ -50,8 +50,9 @@ export const MAX_BLOCKS = 80;
 
 /** The admin form's field names. A rejected save hands these back in the query
  *  string so the form can be refilled; anything else in a draft is ignored. Open
- *  hours are the most public fact on the site, so they may ride in a URL. */
-export const DRAFT_FIELD = /^(w[0-6][ab]_(from|to)|blocked|leadDays|horizonDays)$/;
+ *  hours are the most public fact on the site, so they may ride in a URL. Days
+ *  off left this form on 2026-11-28; they are added under Time off. */
+export const DRAFT_FIELD = /^(w[0-6][ab]_(from|to)|leadDays|horizonDays)$/;
 export const DRAFT_MAX = 2000;
 
 /**
