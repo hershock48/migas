@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import HomeLink from "./HomeLink";
+// lib/pitch.ts, not lib/site.ts: see the note above Nav.
+import { PITCH_HOME } from "@/lib/pitch";
 
 /**
  * THE MOBILE MENU USED TO CLOSE ON THE PATHNAME, AND THAT IS WHY "BOOK A CONSULT" LOOKED
@@ -37,8 +39,13 @@ import HomeLink from "./HomeLink";
    hints and placeholder reviews included, to draw four links (2026-11-28). */
 export default function Nav({ items, logo }: { items: readonly { href: string; label: string }[]; logo: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const path = usePathname();
-  useEffect(() => setOpen(false), [path]);
+  const route = usePathname();
+  useEffect(() => setOpen(false), [route]);
+  /* The page the header marks. On the test address the site is under /demo
+     (next.config.ts), and the browser's path there is /demo/consulting, so the
+     header marked nothing on the consulting page (audit, 2026-11-28). Elsewhere
+     no page lives under /demo, so taking it off changes nothing. */
+  const path = route === PITCH_HOME ? "/" : route?.startsWith(`${PITCH_HOME}/`) ? route.slice(PITCH_HOME.length) : route;
   const toggleRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 

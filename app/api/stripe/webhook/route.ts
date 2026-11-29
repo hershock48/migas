@@ -71,7 +71,7 @@ export async function POST(req: Request) {
     sendMail({
       to: notifyTo(SITE.email),
       subject: `[${ref}] Paid: ${booking.sessionName} - ${booking.name} - ${describeSlot(booking.slot)}`,
-      text: `${booking.name} <${booking.email}> paid $${booking.price} for the ${booking.sessionName} ${describeSlot(booking.slot)}. Stripe session ${session.id ?? ""}.`,
+      text: `${booking.name} <${booking.email}> paid $${booking.price} for the ${booking.sessionName} on ${describeSlot(booking.slot)}. Stripe session ${session.id ?? ""}.`,
     }),
     sendMail({
       to: booking.email,

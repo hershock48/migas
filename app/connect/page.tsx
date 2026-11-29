@@ -45,7 +45,8 @@ export default function Connect() {
           </h1>
           <p className="mt-6 text-lg leading-relaxed text-bone/85">
             To book a call, use the{" "}
-            <Link href="/consulting#book" className="text-flare hover:underline">
+            {/* The ::after makes the tap area 29px tall without moving the sentence. */}
+            <Link href="/consulting#book" className="relative text-flare hover:underline after:absolute after:-inset-y-1 after:inset-x-0 after:content-['']">
               consulting page
             </Link>
             , since the booking form has the room questions. For anything else, this form

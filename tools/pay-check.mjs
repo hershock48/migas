@@ -288,9 +288,11 @@ try {
   check("which reaches the same payment page, not a second one", sessionOf(one.page.url()) === s1 && stripe.sessions.size === 1);
   const nosy = await visitor();
   await nosy.goto(`${BASE}/consulting?unpaid=${one.ref}#book`);
-  check("typing a reference into the address gets no pay button", (await nosy.locator('#book a[href^="/api/pay"]').count()) === 0 && /confirmation email, and it keeps working/.test(await banner(nosy)));
+  // Since 2026-11-28 the banner itself needs the link's key (cameBack in
+  // app/consulting/page.tsx), so a typed reference gets no banner at all.
+  check("typing a reference into the address gets no pay button and no banner", (await nosy.locator('#book a[href^="/api/pay"]').count()) === 0 && !/was not completed/.test(await banner(nosy)));
   await nosy.goto(`${BASE}/consulting?unpaid=${one.ref}&k=${"0".repeat(32)}#book`);
-  check("nor with a made-up key", (await nosy.locator('#book a[href^="/api/pay"]').count()) === 0);
+  check("nor with a made-up key", (await nosy.locator('#book a[href^="/api/pay"]').count()) === 0 && !/was not completed/.test(await banner(nosy)));
 
   section("3. More than a day later (Stripe has ended the session)");
   stripe.passTime(25 * 3600);
@@ -372,11 +374,13 @@ try {
   const count = stripe.sessions.size;
   await two.page.goto(`${BASE}${two.payHref}`);
   check("opening the pay link again does not open a second payment page", /consulting\?paid=/.test(two.page.url()) && stripe.sessions.size === count, two.page.url());
-  // Now the notice lands, but the store's CDN keeps serving the unpaid copy of the record.
+  // Now the notice lands while the store's CDN serves an overwritten file's old
+  // copy for a minute. Every save is a new file (lib/bookings.ts), so the paid
+  // record is read from a name the CDN has never held.
   blob.cdnLagMs = 60_000;
   const late = signedNotice(noticeFor(s3.id, two.ref));
   await postNotice(late.payload, late.header);
-  check("(the record on file is paid; its cached copy is not)", Boolean(stored(two.ref)?.paidAt));
+  check("the notice marks it paid in a new file, which no cached copy stands in front of", Boolean(stored(two.ref)?.paidAt) && Boolean(blob.json(`booking-saves/${two.ref}-`)?.paidAt));
   await two.page.goto(`${BASE}${two.payHref}`);
   check("a stale copy of the record cannot cause a second charge either", /consulting\?paid=/.test(two.page.url()) && stripe.sessions.size === count, two.page.url());
 

@@ -82,6 +82,10 @@ export default function MiniForm({
   const state = sent ?? posted;
   const [pending, setPending] = useState(false);
   const [lost, setLost] = useState(false);
+  /* Set before the send starts. `pending` only changes at the next render, so
+     two presses in one moment both posted, as they did in the booking form
+     (review, 2026-11-28). */
+  const sendingRef = useRef(false);
   /* Ids are made unique per form. They were the bare field names, so on
      /consulting this form's Name, Phone and Email shared their ids with the
      booking form above it, and each label here pointed at the booking form's
@@ -161,8 +165,9 @@ export default function MiniForm({
       // which put every dropdown back to "Choose one". See onSubmit in Booking.tsx.
       onSubmit={async (e) => {
         e.preventDefault();
-        if (pending) return;
+        if (sendingRef.current) return;
         const fd = new FormData(e.currentTarget);
+        sendingRef.current = true;
         setPending(true);
         try {
           setSent(await action(EMPTY, fd));
@@ -170,6 +175,7 @@ export default function MiniForm({
         } catch {
           setLost(true);
         } finally {
+          sendingRef.current = false;
           setPending(false);
         }
       }}

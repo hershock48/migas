@@ -359,7 +359,8 @@ export default async function Consulting({
         <p className="reveal mt-8 text-sm text-muted">
           All times on the site are {AVAILABILITY.timeZoneLabel}. If your question
           isn&rsquo;t here,{" "}
-          <Link href="/connect" className="text-flare hover:underline">
+          {/* The ::after makes the tap area 29px tall without moving the sentence. */}
+          <Link href="/connect" className="relative text-flare hover:underline after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']">
             send it to us
           </Link>
           .
