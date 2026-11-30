@@ -4,10 +4,11 @@ import type { Metadata } from "next";
 import Sun from "@/components/Sun";
 import MotionToggle from "@/components/MotionToggle";
 import SunPreload from "@/components/SunPreload";
-import roomBench from "@/public/assets/rooms/bench.webp";
-import roomCanopy from "@/public/assets/rooms/canopy.webp";
-import roomCola from "@/public/assets/rooms/cola.webp";
 import flowerRows from "@/public/assets/rooms/flower-rows.webp";
+import instagram1 from "@/public/assets/instagram/instagram-1.webp";
+import instagram2 from "@/public/assets/instagram/instagram-2.webp";
+import instagram3 from "@/public/assets/instagram/instagram-3.webp";
+import instagram4 from "@/public/assets/instagram/instagram-4.webp";
 import flowerAisle from "@/public/assets/rooms/flower-aisle.webp";
 import flowerDepth from "@/public/assets/rooms/flower-depth.webp";
 import rgsOverview from "@/public/assets/rgs/rgs-overview.webp";
@@ -71,10 +72,11 @@ export default function Home() {
      arrived and been parsed, about 540ms in on the perf-check profile. <SunPreload />
      below puts a hint in the head, so it starts with the fonts. Home only, because the
      sun is only here; components/SunPreload.tsx says why it is not preload() here. */
-  // One photograph per Instagram tile, in the order of INSTAGRAM_POSTS. A post with
-  // no photograph here would hand next/image nothing and take the page down, so the
+  // One picture per Instagram tile, in the order of INSTAGRAM_POSTS: each post's own
+  // picture, copied with his permission on 2026-11-30 (lib/site.ts says how). A post
+  // with no picture here would hand next/image nothing and take the page down, so the
   // two lists must stay the same length.
-  const igImages = [roomBench, roomCanopy, roomCola, flowerRows];
+  const igImages = [instagram1, instagram2, instagram3, instagram4];
   /* What the call section may promise. This page is built once, at deploy, so
      these are the settings of that deploy; connecting mail takes a redeploy
      anyway. The sentence used to promise an invite on both calendars and a

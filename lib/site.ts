@@ -256,18 +256,21 @@ export const HAVE_READY = [
  * on the call of 2026-11-22. The links are the posts' own addresses with the
  * share-tracking part cut off.
  *
- * PLACEHOLDER, the Instagram pictures only. He sent links, not images, and no
- * permission to copy the posts' pictures has been given. So each tile shows one
- * of his own room photographs already in this repo (app/page.tsx, igImages) and
- * opens the post he chose. `caption` describes the photograph on the tile, as
- * its alt text; it is not the post's caption. When he sends the four images, or
- * says to pull them, they replace the photographs and the captions follow.
+ * THE PICTURES ARE THE POSTS' OWN (2026-11-30). He sent links, and until he
+ * said the pictures could be copied each tile showed one of his room
+ * photographs instead. Now each shows its post's picture, squared for the
+ * tile, in public/assets/instagram. For the two photo posts that is the
+ * first picture of the post. The other two are reels, and what they show is
+ * a sensor graph: the first tile is the cover he picked for the reel, cut to
+ * the graph, and the fourth is the reel's opening frame, because its cover
+ * exists only as a 320-pixel thumbnail. `caption` describes the picture on
+ * the tile, as its alt text; it is not the post's caption.
  */
 export const INSTAGRAM_POSTS: readonly { href: string; caption: string }[] = [
-  { href: "https://www.instagram.com/reel/DeNB5UNpKMA/", caption: "The bench, staked and lined out before a run" },
-  { href: "https://www.instagram.com/p/DWsGF1zD6Sk/", caption: "The canopy at lights-off" },
-  { href: "https://www.instagram.com/p/CtaXe0dNg90/", caption: "Late flower, in the net" },
-  { href: "https://www.instagram.com/reel/C8AHbcTRbpS/", caption: "A full room in late flower, seen from the end of the bench" },
+  { href: "https://www.instagram.com/reel/DeNB5UNpKMA/", caption: "A week of water content and EC lines on a flower room's sensor graph" },
+  { href: "https://www.instagram.com/p/DWsGF1zD6Sk/", caption: "A flower room in late flower, the canopy even from wall to wall" },
+  { href: "https://www.instagram.com/p/CtaXe0dNg90/", caption: "Late flower under LED bars, colas above the trellis posts" },
+  { href: "https://www.instagram.com/reel/C8AHbcTRbpS/", caption: "Three days of water content and EC on a sensor graph" },
 ];
 
 /**
