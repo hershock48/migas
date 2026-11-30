@@ -877,6 +877,18 @@ export const NAV = [
   { href: "/connect", label: "Connect" },
 ].filter((i) => COMANAGEMENT_LIVE || i.href !== "/co-management");
 
+/**
+ * The two reviews shown on /consulting, above the booking form. The audit of
+ * 2026-11-28 found nothing there to tell a doubtful visitor that anyone had
+ * been helped. These two are chosen because they speak of his help in general:
+ * a room that came back, and how he treats growers. The other four are about
+ * the Patreon (three by name, one by its price), and beside a Book button they
+ * would read as reviews of a call, which none of the six is. Picked by their
+ * words, so a change to the order of REVIEWS cannot swap in another. The room
+ * that came back goes first.
+ */
+export const CONSULT_REVIEWS = ["I was at bloom week 7", "Really appreciate your approach"].flatMap((start) => REVIEWS.filter((r) => r.quote.startsWith(start)));
+
 /** True once REVIEWS holds a real quote. Until then /reviews is a 404, and the header,
  *  the footer and the 404 page leave it out. */
 export const HAS_REVIEWS = REVIEWS.some((r) => !r.quote.startsWith("PLACEHOLDER"));

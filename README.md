@@ -804,6 +804,8 @@ to leave alone.
       profile picture and no name, so the cards have no name and the pictures were not
       copied. `/reviews`, and its link in the header, the footer and the 404 page, came
       back with them. Still open: how each person agreed to be named, if at all.
+      Two of the six also show on `/consulting`, above the booking form (`CONSULT_REVIEWS`
+      in `lib/site.ts` says why those two): the audit found no proof there at all.
 - [ ] **His logo, as a file — the letterforms only.** `components/Mark.tsx` now reproduces the
       lockup's actual construction: MIGAS set once, then again directly beneath as a vertical
       mirror, the two rows meeting on a shared axis. That was verified against his artwork

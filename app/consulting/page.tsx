@@ -4,8 +4,9 @@ import Link from "next/link";
 import Booking from "@/components/Booking";
 import Faq from "@/components/Faq";
 import MiniForm from "@/components/MiniForm";
+import { ReviewCard } from "@/components/cards";
 import { requestCall } from "@/app/actions";
-import { AVAILABILITY, CONSULT_TOPICS, FAQ, HAVE_READY, PROCESS, SESSIONS, money } from "@/lib/site";
+import { AVAILABILITY, CONSULT_REVIEWS, CONSULT_TOPICS, FAQ, HAVE_READY, PROCESS, SESSIONS, money } from "@/lib/site";
 import { openSlots } from "@/lib/availability";
 import { bookingExists, getBooking, getsReminder, type Booking as BookingRecord } from "@/lib/bookings";
 import { mailConfigured } from "@/lib/mail";
@@ -182,6 +183,29 @@ export default async function Consulting({
           ))}
         </ol>
       </section>
+
+      {/* ── What growers say ─────────────────────────────────────────────────
+          Two of his six reviews, where a visitor decides (see CONSULT_REVIEWS in
+          lib/site.ts for why these two). The heading says whose words they are
+          and no more: none of them is about a call. */}
+      {CONSULT_REVIEWS.length > 0 && (
+        <section className="wrap mt-24 sm:mt-32">
+          <div className="reveal flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="eyebrow">Reviews</p>
+              <h2 className="mt-4 text-3xl sm:text-4xl">What growers say</h2>
+            </div>
+            <Link href="/reviews" className="btn-ghost">
+              Read all the reviews
+            </Link>
+          </div>
+          <div className="reveal mt-10 grid gap-6 md:grid-cols-2">
+            {CONSULT_REVIEWS.map((r) => (
+              <ReviewCard key={r.quote} quote={r.quote} who={r.who} context={r.context} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* ── The booking flow ─────────────────────────────────────────────────
           The "Two lengths" section that sat here is gone: two price cards, each with a
