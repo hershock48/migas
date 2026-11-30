@@ -81,7 +81,7 @@ const esc = (v: string) =>
     .replace(/;/g, "\\;")
     .replace(/,/g, "\\,")
     .replace(/\r\n|\r|\n/g, "\\n")
-    // eslint-disable-next-line no-control-regex
+    // Control characters in a pattern, on purpose: these are the ones being taken out.
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
 
 /** RFC 5545 §3.1: fold content lines at 75 octets, continuations start with a space. */

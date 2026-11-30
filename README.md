@@ -640,6 +640,18 @@ browser at 390, five pages scrolled top to bottom, a message was sent from
 violation. Not checked: the card step against Stripe itself under these
 headers.
 
+**`npm run lint` works again.** It called `next lint`, which Next 16 no longer
+ships, so it had been failing. It now runs ESLint on React's two hook rules
+over every component and fails on a warning (`eslint.config.mjs` says why it
+is that small). The eight suppressed dependency warnings, seven in the booking
+form and one in the small forms, were
+each read on the first run: all deliberate. Three comments that switched off a
+rule from `next lint`'s own set are plain comments now. ESLint and its two
+helpers are development dependencies only.
+
+`.env.example` now lists `MIGAS_ADMIN_SECRET`, which the table under
+Environment had and the example file did not.
+
 ## Schedule and pay, and the reminder
 
 Three things the email asked for around the calendar, and what each one is:

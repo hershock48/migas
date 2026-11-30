@@ -156,7 +156,7 @@ export default async function Consulting({
             <div className="overflow-hidden rounded-xl2 border border-line">
               <picture>
                 <source media="(min-width: 1024px)" srcSet={hero.srcSet} sizes={hero.sizes} />
-                {/* eslint-disable-next-line @next/next/no-img-element -- see the note above */}
+                {/* A plain img on purpose: see the note above. */}
                 <img {...hero} src={NO_PHOTO} srcSet={undefined} sizes={undefined} className="drift aspect-[4/5] h-auto w-full object-cover" />
               </picture>
             </div>

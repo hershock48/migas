@@ -13,6 +13,6 @@ import { getImageProps, type ImageProps } from "next/image";
  */
 export default function Photo(props: ImageProps) {
   const { props: img } = getImageProps(props);
-  // eslint-disable-next-line @next/next/no-img-element -- the point of this file
+  // A plain img is the point of this file.
   return <img {...img} />;
 }

@@ -1255,7 +1255,6 @@ export default function Booking({ days, initialSession, cardPayment = false, mai
                       {/* Deliberately a plain img: a blob: URL from this device is not
                           something next/image can optimise, and routing it through the
                           optimiser would fail. */}
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={p.url}
                         alt=""
