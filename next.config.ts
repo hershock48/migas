@@ -1,6 +1,27 @@
 import type { NextConfig } from "next";
 
+/**
+ * Only directives that cannot break a script, a style or a form. There is no
+ * script-src on purpose: Next writes inline scripts, and a nonce would make
+ * every page dynamic. Every form on the site posts to the site, and the way
+ * to the payment page is a link (/api/pay), never a form, so form-action
+ * 'self' holds. frame-ancestors 'self' says what X-Frame-Options SAMEORIGIN
+ * already said, in the header current browsers read first.
+ */
+const CSP = ["frame-ancestors 'self'", "base-uri 'self'", "form-action 'self'", "object-src 'none'"].join("; ");
+
+/**
+ * Browser features the site never uses, turned off. The camera stays allowed
+ * for the site itself, for the booking form's photos. Payment is left alone:
+ * the card page is Stripe's own, and an Apple Pay button on this site later
+ * would need it.
+ */
+const PERMISSIONS = ["camera=(self)", "microphone=()", "geolocation=()", "usb=()", "accelerometer=()", "gyroscope=()", "magnetometer=()", "browsing-topics=()"].join(", ");
+
 const nextConfig: NextConfig = {
+  // Every response announced "X-Powered-By: Next.js", on /admin too. It tells nobody anything they need.
+  poweredByHeader: false,
+
   // AVIF first, for every browser that takes it, and WebP for the rest. A 390px phone at
   // 3x pulled 729KB of images on the home page as WebP only. One quality for every
   // photo, next/image's default 75, which Next encodes as AVIF 47: the room photos were
@@ -15,7 +36,11 @@ const nextConfig: NextConfig = {
     // and this ceiling exists to catch the no-JS path with a readable error rather than
     // a silent 413. The real fix is client-direct upload to blob storage; the seam is
     // storeUploads in app/actions.ts.
-    serverActions: { bodySizeLimit: "4.5mb" },
+    // 4,450,000 bytes, just under the hosting's cap whichever way it counts a
+    // megabyte, and well over what the form sends (PHOTO_LIMITS holds the photos
+    // to 4,000,000 together). It was "4.5mb", which is 4,718,592 bytes: between
+    // the two, the laptop took a request the live site would have turned away.
+    serverActions: { bodySizeLimit: 4_450_000 },
   },
 
   // ── The host split ──────────────────────────────────────────────────────────
@@ -70,19 +95,22 @@ const nextConfig: NextConfig = {
   // path must stay out of the index: it is a full copy of their content and must
   // never compete with mi-gas.net for their own name. Delete the X-Robots-Tag entry
   // below on the day it becomes their real site, and not before. The second entry
-  // holds the three security headers and stays.
+  // holds the security headers and stays.
   async headers() {
     return [
       { source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
-      // These three stay on launch day; only the line above comes out. The site
-      // sent none of them: a page could be framed by another site, and a
-      // browser was free to guess a file's type.
+      // These stay on launch day; only the line above comes out. The site sent
+      // none of them: a page could be framed by another site, and a browser was
+      // free to guess a file's type. The last two were added on 2026-11-30, for
+      // a site whose /admin lists callers' names, emails and phones.
       {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: CSP },
+          { key: "Permissions-Policy", value: PERMISSIONS },
         ],
       },
     ];

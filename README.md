@@ -285,7 +285,7 @@ These were wrong, and are fixed.
 - **Calendar invites:** a lone carriage return in a typed name passed into
   the invite raw. All control characters are handled now.
 - **Headers:** the site sent none. It now sends `nosniff`, a referrer policy
-  and `X-Frame-Options: SAMEORIGIN`.
+  and `X-Frame-Options: SAMEORIGIN`. Two more were added on 2026-11-30 (see that round).
 - **Email addresses** are held to letters, digits and `. _ % + -`, and
   nodemailer moved from 9.0.5 to 10.6.0, clearing its open advisories.
 
@@ -603,6 +603,42 @@ branch and reviewed by a second session, then merged and checked together.
 
 Checked on the merged code against the local stand-ins with `tools/pay-check.mjs`, 78
 checks, and a browser walk of every page at 390, 320 and 1440 pixels.
+
+## The round of 2026-11-30: headers, the size limit, the error log
+
+Three things the audit's last pass listed for this site.
+
+- **Headers.** Every response announced `X-Powered-By: Next.js`, on `/admin`
+  too. That is off. Two headers join the three from the review of 2026-11-19.
+  `Content-Security-Policy` carries only the directives that cannot break a
+  script or a form: `frame-ancestors 'self'`, `base-uri 'self'`,
+  `form-action 'self'` and `object-src 'none'`. There is no `script-src`,
+  because Next writes inline scripts and a nonce would make every page dynamic.
+  `form-action 'self'` holds because every form posts to this site and the way
+  to the payment page is a link (`/api/pay`). A form that posts or redirects to
+  another site would need that site added. `Permissions-Policy` turns off the
+  microphone, location and the motion sensors, and keeps the camera for the
+  booking form's photos. Payment is left alone, for an Apple Pay button later.
+  The `X-Robots-Tag` stays until launch day, as before.
+- **The size limit.** Server actions took "4.5mb", which is 4,718,592 bytes.
+  The hosting turns a request away at about 4.5 MB, so between the two the
+  laptop accepted what the live site would refuse. It is now 4,450,000 bytes.
+  The booking form already holds its photos to 4,000,000 together.
+- **The error log.** `instrumentation.ts` writes one line for every request
+  the server fails on: the error's code, name and message (cut to 300
+  characters), the route, whether it was a page, a form action or a route
+  handler, and the path. It never writes the query string, since a pay link
+  carries its key there, or anything a visitor typed. `app/global-error.tsx`
+  is the page shown if the layout itself fails, where the framework's blank
+  screen showed before. Nothing sends an alert. The hosting's runtime log is
+  where to look, and it is kept briefly.
+
+Checked on the laptop: `tools/pay-check.mjs` passed 78 of 78 on this code. The
+headers were read on `/`, `/consulting`, `/admin` and a missing page. In a
+browser at 390, five pages scrolled top to bottom, a message was sent from
+`/connect` and the admin sign-in was used, and the browser reported no policy
+violation. Not checked: the card step against Stripe itself under these
+headers.
 
 ## Schedule and pay, and the reminder
 
