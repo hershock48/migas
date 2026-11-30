@@ -780,7 +780,7 @@ to leave alone.
       calendar's private iCal address, and the SMTP set. `/admin` shows all four as a status
       panel, red until real. Done means: a test booking arrives in his inbox with photos and
       invite, lands on his phone calendar, and the slot disappears from the grid.
-- [x] **The four Instagram posts and the four Patreon posts.** His eight links arrived on 2026-11-22 and are in. Still owed: the four Instagram pictures, or his say-so to copy them. Until then each Instagram tile shows one of his room photographs and opens the post he chose. The original note: `INSTAGRAM_POSTS` and `PATREON_POSTS`.
+- [x] **The four Instagram posts and the four Patreon posts.** His eight links arrived on 2026-11-22 and are in. He has said the four Instagram pictures may be copied (Kevin, 2026-11-30). They are not copied yet: Instagram shows the posts only to a signed-in account, and two of the four are reels, so each needs a still chosen. Until then each Instagram tile shows one of his room photographs and opens the post he chose. The original note: `INSTAGRAM_POSTS` and `PATREON_POSTS`.
       Send the eight links (and the four images, or permission to pull them) and the tiles
       become his picks instead of the stand-ins.
 - [ ] **The payment processor.** `lib/pay.ts`. Stripe is built and passes its checks against a
@@ -798,9 +798,12 @@ to leave alone.
       warning on `PATREON.growth` first**: the public paid-member history declines from a
       Dec 2023 peak of 129 to 45 now, so the strip must come from his total-member or
       follower history — and if that line does not rise either, ship no strip.
-- [ ] **Review text.** `REVIEWS`. Transcribe the six images on the live site. Highest-return
-      hour on the project — the cards render as visible empty slots until then, because
-      inventing a testimonial is not a placeholder.
+- [x] **Review text.** `REVIEWS`. Typed up on 2026-11-30 from the six images on
+      mi-gas.net/reviews, with his permission (Kevin, the same day). The words are the
+      reviewers', letter for letter; only the capitals changed. The images carry a small
+      profile picture and no name, so the cards have no name and the pictures were not
+      copied. `/reviews`, and its link in the header, the footer and the 404 page, came
+      back with them. Still open: how each person agreed to be named, if at all.
 - [ ] **His logo, as a file — the letterforms only.** `components/Mark.tsx` now reproduces the
       lockup's actual construction: MIGAS set once, then again directly beneath as a vertical
       mirror, the two rows meeting on a shared axis. That was verified against his artwork

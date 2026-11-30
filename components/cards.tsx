@@ -75,10 +75,14 @@ export function ReviewCard({
       <blockquote className="flex-1 text-[15px] leading-relaxed text-bone">
         &ldquo;{quote}&rdquo;
       </blockquote>
-      <figcaption className="mt-5 border-t border-line pt-4 text-sm">
-        <span className="font-semibold text-bone">{who}</span>
-        {context ? <span className="text-muted"> &middot; {context}</span> : null}
-      </figcaption>
+      {/* His reviews were posted without names, so a card with no name has no caption line. */}
+      {who || context ? (
+        <figcaption className="mt-5 border-t border-line pt-4 text-sm">
+          {who ? <span className="font-semibold text-bone">{who}</span> : null}
+          {who && context ? <span className="text-muted"> &middot; </span> : null}
+          {context ? <span className="text-muted">{context}</span> : null}
+        </figcaption>
+      ) : null}
     </figure>
   );
 }

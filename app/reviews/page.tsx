@@ -9,8 +9,7 @@ import { HAS_REVIEWS, REVIEWS, SITE } from "@/lib/site";
 export const metadata: Metadata = HAS_REVIEWS
   ? {
       title: "Reviews",
-      description:
-        "Reviews from growers who have worked with MI Gas.",
+      description: "What growers say about MI Gas.",
     }
   : { title: { absolute: `Page not found - ${SITE.name}` } };
 
@@ -44,7 +43,7 @@ export default function Reviews() {
             What growers <span className="text-flare">say</span>
           </h1>
           <p className="mt-6 text-lg leading-relaxed text-bone/85">
-            From growers who have taken a call with us or learned from the guides.
+            What growers have sent us. They were posted without names, so they are shown that way here.
           </p>
         </div>
       </section>

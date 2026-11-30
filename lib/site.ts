@@ -642,18 +642,23 @@ export const INTAKE = [
 ] as const;
 
 /**
- * PLACEHOLDER, all six.
+ * His six reviews, typed up on 2026-11-30 from the image files on
+ * mi-gas.net/reviews (R1.png to R6.png), with his permission. As images the
+ * words were invisible to Google and to a screen reader.
  *
- * The live site has six reviews and every one of them is an image file — R1.png to
- * R6.png. So the text is invisible to Google, invisible to screen readers, and
- * unreadable by anyone auditing the site. For a consultant, testimonials are the
- * product; these need transcribing from the images and republishing as text with
- * whatever attribution the reviewers agreed to.
+ * The words are the reviewers', letter for letter, including the fourth one's
+ * grammar. Only the capitals changed: five of the six images set the quote in
+ * capitals as a matter of style. Each image shows a small profile picture and
+ * no name, so no name is given here and the pictures were not copied. `who`
+ * is empty until he says how each person agreed to be named.
  */
-export const REVIEWS = [
-  { quote: "PLACEHOLDER: transcribe from R1.png on the live site.", who: "PLACEHOLDER", context: "" },
-  { quote: "PLACEHOLDER: transcribe from R2.png on the live site.", who: "PLACEHOLDER", context: "" },
-  { quote: "PLACEHOLDER: transcribe from R3.png on the live site.", who: "PLACEHOLDER", context: "" },
+export const REVIEWS: { quote: string; who: string; context: string }[] = [
+  { quote: "Best $3.33 a day spent", who: "", context: "" },
+  { quote: "I've been a member of your Patreon for a month now and your posts have helped out tremendously!", who: "", context: "" },
+  { quote: "Your Patreon is probably the best thing on the internet!", who: "", context: "" },
+  { quote: "I mainly subscribed to your Patreon for the clone info and some of the insight on Athena nutes but getting so much more helpful into that I wasn't expecting to get", who: "", context: "" },
+  { quote: "Really appreciate your approach and support for the growers, man... thank you for the kind words of empathy to the community", who: "", context: "" },
+  { quote: "I was at bloom week 7 thinking it was all over when I started applying your stuff and man it made a comeback. I'm going to be running it your guides way and can't wait for the results!", who: "", context: "" },
 ];
 
 /**
