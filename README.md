@@ -423,7 +423,7 @@ Kevin went through the launch list with him by phone. From the transcript:
 | The domain | `mi-gas.net` is at Squarespace (its nameservers say so), under an old work email he cannot open. He started Squarespace's identity check on the call and wants to keep trying. He spelled it "migas.net" while searching GoDaddy, which is a different, parked domain: that is why GoDaddy found nothing. A new domain is the fallback. |
 | Half hour \$250, full hour \$400 | Confirmed. |
 | The lines under each session | Read to him. No answer is audible on the recording. |
-| Moving a call | The 24-hour draft was put to him and he agreed. Published, without the draft's second sentence. |
+| Moving a call | The 24-hour draft was put to him and he agreed. Published, without the draft's second sentence. **Replaced 2026-12-07:** any open time, no notice, and no refunds. |
 | Is what they tell him confidential | Not answered on the call. He raised that he may run an AI note-taker. **Answered 2026-11-27 through Kevin: yes, it is confidential.** The question is on the consulting page with a plain yes. It does not mention a note-taker; if he uses one, the answer needs a sentence saying so. The co-management page's version of the question is still a placeholder, on a hidden page. |
 | The four Instagram and four Patreon posts | He texted the eight links during the call and they went in on 2026-11-23 (`INSTAGRAM_POSTS`, `PATREON_POSTS`). The four Instagram pictures are still owed. |
 
@@ -652,6 +652,56 @@ helpers are development dependencies only.
 `.env.example` now lists `MIGAS_ADMIN_SECRET`, which the table under
 Environment had and the example file did not.
 
+## His answers of 2026-12-07
+
+Kevin sent him the list of what had changed and what was needed. His reply,
+relayed by Kevin the same day, and what each answer changed:
+
+| Asked | Answered | What changed |
+| --- | --- | --- |
+| The address for bookings | He gave one, at his own domain. Its mail is Microsoft 365. | Nothing in the repo. It goes in `MIGAS_NOTIFY_TO`, which Kevin sets. He gave it "for bookings", so it is not on the public page and `SITE.email` is still a placeholder. Sending is a separate question: see the Microsoft note under the call of 2026-11-22. |
+| How a call happens | "lets do video call thats schedyled, that way its not who calls who, but either person can hop in first and have the option for cameras off if they just want it to be a call." Zoom "probably", or Teams. | `lib/call.ts` and `MIGAS_CALL_LINK`. See below. |
+| Moving to mi-gas.net | Yes. He has his Squarespace account, where the domain is. | Nothing yet. "Going live" below is the list. |
+| Refunds and moving a call | "No refunds but ability to reschedule anytime w no limitations as long aas the calendar is free." | `MOVE_NOTICE` and `REFUND_RULE` in `lib/site.ts`. The 24 hours' notice of 2026-11-22 is gone. |
+| Notes from the call | Not settled: "still need to figure out the best way to have notes taken from audio of call and shared to both sides and ensured confidential." | Nothing. The confidentiality answer in the FAQ does not mention a recording, and must before one is made. |
+
+**The video link.** The call is by video, from one link, set in
+`MIGAS_CALL_LINK`. It is the join address of a meeting room that stays open,
+so it works with Zoom, Teams or Meet and does not wait on which he picks. With
+it set, the grower's confirmation, the calendar invite (as the event's place
+and in its notes), the day-before reminder and the moved-call email all carry
+it, and so do his own copies. The confirmation screen says the call is by
+video and where the link is, and never shows the link. No public page carries
+it. Unset, everything says the call is by video and that the link comes by
+email before the call, his copy of each booking tells him to send one, and
+`/admin` shows the setting as missing.
+
+One link serves every call, and anyone who books is sent it. A grower who
+joins early could walk into the call before theirs. So the room needs its
+waiting room on, and the `/admin` tile says so. That costs him "either person
+can hop in first": the grower can arrive first, and waits to be let in. A link
+of its own per booking would give him both, and needs the meeting service's
+API. It is not built.
+
+**Replies reach him.** The grower's emails say "reply to this email" to move a
+call. They are sent from whatever mailbox sends the site's mail, which need
+not be one he reads. A mail with no reply address of its own now gets
+`MIGAS_NOTIFY_TO` as its Reply-To (`lib/mail.ts`).
+
+**The terms are said before the send.** The last step of the booking form
+says the call is by video, that any open time works for a move, and that
+calls are not refunded. The FAQ has an answer for each, and the confirmation
+email repeats the two rules.
+
+Checked on the laptop: one booking with the link set and one without, their
+emails and invites read through the mail stand-in (26 checks), and
+`tools/pay-check.mjs` at 78 of 78. The stand-in now keeps a message's reply
+address and the text of its invite. Not checked: a real meeting link in a real
+calendar app.
+
+Open with him: which service, whether a call missed without a word can still
+be moved, and the notes.
+
 ## Schedule and pay, and the reminder
 
 Three things the email asked for around the calendar, and what each one is:
@@ -701,6 +751,7 @@ a chat window.
 | `MIGAS_ADMIN_PIN` | `/admin` says it is not switched on and nothing can sign in. |
 | `BLOB_READ_WRITE_TOKEN` | Availability edits cannot be saved; the grid serves the `lib/site.ts` defaults and `/admin` says so. Written by Vercel when a Blob store is attached to the project. |
 | `MIGAS_BUSY_ICS_URL` | Slots come from the windows alone, exactly as before the feed existed. Set it to his calendar's private iCal address, or to several separated by spaces (he keeps more than one calendar, and a phone shares each as its own link). `webcal://` links work as given. Treat that URL as a secret. |
+| `MIGAS_CALL_LINK` | Growers are told the video link comes by email before the call, and he sends it himself. Set it to the https join link of his meeting room and every confirmation, invite and reminder carries it. One link serves every call, so the room wants its waiting room on. Treat it as a secret. |
 | `STRIPE_SECRET_KEY` | No card step: book, then an invoice by email. With a key, the webhook secret and the Blob store all set, a booking gets a pay link on this site that leads to Stripe Checkout. **Read `lib/pay.ts` before setting a live key; the processor is not settled.** |
 | `MIGAS_ADMIN_SECRET` | Optional. The key the admin cookie is signed with. Unset, the storage token is used, which is fine. Setting or changing it signs every device out. |
 | `STRIPE_WEBHOOK_SECRET` | The card step stays off even with a key, and `/admin` says this is what is missing. Without it the site could not be told a call was paid, and would ask a grower who had paid to pay. It is the signing secret of the Stripe webhook endpoint that points at `/api/stripe/webhook`. |

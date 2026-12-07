@@ -783,10 +783,20 @@ export const AVAILABILITY = {
   stepMinutes: 30,
 } as const;
 
-/** The notice he needs to move a call: his yes on the call of 2026-11-22. One
- *  sentence in one place, because the FAQ, the booking form, its confirmation
- *  and the grower's email all say it. */
-export const MOVE_NOTICE = "We need at least 24 hours' notice.";
+/** What it takes to move a call. One sentence in one place, because the FAQ,
+ *  the booking form, its confirmation and the grower's email all say it.
+ *  His rule of 2026-12-07, relayed by Kevin: "ability to reschedule anytime w
+ *  no limitations as long as the calendar is free". It replaced the 24 hours'
+ *  notice he had agreed to on the call of 2026-11-22. */
+export const MOVE_NOTICE = "Any open time works, and no notice is needed.";
+
+/** His rule of the same day: "No refunds". Said before the booking is sent, in
+ *  the FAQ and in the confirmation, so nobody pays without having been told. */
+export const REFUND_RULE = "Calls are not refunded.";
+
+/** How the call happens, for the booking form. His answer of 2026-12-07: a
+ *  scheduled video call, cameras optional. lib/call.ts has the link. */
+export const CALL_HOW = "The call is by video, and you can keep your camera off.";
 
 /**
  * What happens around the call. This is the actual answer to "make the whole
@@ -844,10 +854,21 @@ export const FAQ = [
   },
   {
     q: "What if I need to move it?",
-    // Put to him on the call of 2026-11-22 as "24 hours ahead, 24 hours' notice", and
-    // he agreed ("Yeah"). The draft's second sentence, "Inside 24 hours the time is
-    // held", was not read to him, so it is not published.
+    // It was 24 hours' notice, agreed on the call of 2026-11-22. On 2026-12-07 he
+    // changed it: any time, no limits, as long as the calendar is free.
     a: `Reply to your confirmation email and we'll move it. ${MOVE_NOTICE}`,
+  },
+  {
+    // His words, 2026-12-07: "No refunds but ability to reschedule anytime".
+    q: "Can I get a refund?",
+    a: `No. ${REFUND_RULE} If the time stops working for you, move the call instead.`,
+  },
+  {
+    // His words, 2026-12-07: a scheduled video call, "that way its not who calls
+    // who", and "the option for cameras off if they just want it to be a call".
+    // The answer holds whether or not the link is set yet (lib/call.ts).
+    q: "How does the call happen?",
+    a: "By video, at the time you booked. We email you the link and you join from it, so nobody has to call anybody. You can keep your camera off if you'd rather just talk.",
   },
   {
     // His answer, relayed by Kevin on 2026-11-27: "yes its confidential". The

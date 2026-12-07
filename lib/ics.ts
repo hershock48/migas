@@ -113,6 +113,9 @@ export type IcsEvent = {
   /** 0 for the first invite. A moved call sends the same UID with a higher
    *  number, which a calendar takes as an update to the event it already has. */
   sequence?: number;
+  /** Where the call is: the video link (lib/call.ts). A calendar shows it as
+   *  the event's place, and a phone makes it something to tap. */
+  location?: string;
 };
 
 export function buildIcs(ev: IcsEvent, now: Date = new Date()): string {
@@ -146,6 +149,7 @@ export function buildIcs(ev: IcsEvent, now: Date = new Date()): string {
     `DTEND:${stamp(end)}`,
     `SUMMARY:${esc(ev.title)}`,
     `DESCRIPTION:${esc(ev.description)}`,
+    ev.location ? `LOCATION:${esc(ev.location)}` : null,
     organiser ? `ORGANIZER;CN=${esc(SITE.name)}:mailto:${organiser}` : null,
     // Only inside a REQUEST. See the note on `method`.
     organiser && ev.attendeeEmail

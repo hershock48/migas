@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { requestBooking } from "@/app/actions";
 import { BOOKING_CAPS, EMPTY, PHONE_WRONG, PHOTO_LIMITS, capMessage, phoneLooksReal, type FormState } from "@/lib/forms";
 import { scrollBehavior } from "@/lib/scroll";
-import { AVAILABILITY, INTAKE, MOVE_NOTICE, PATREON, SESSIONS, money } from "@/lib/site";
+import { AVAILABILITY, CALL_HOW, INTAKE, MOVE_NOTICE, PATREON, REFUND_RULE, SESSIONS, money } from "@/lib/site";
 import type { SlotDay } from "@/lib/slots";
 
 /**
@@ -1517,6 +1517,8 @@ export default function Booking({ days, initialSession, cardPayment = false, mai
             {/* "To hold the time" came off the card line: an unpaid booking holds its time too. */}
             {cardPayment ? "You pay on the next screen." : "We send the invoice when we confirm the time, and you pay it before the call."}
             {mailOn ? ` To move the call, reply to your confirmation email. ${MOVE_NOTICE}` : ""}
+            {/* His two rules of 2026-12-07, said before the send: video, and no refunds. */}
+            {` ${CALL_HOW} ${REFUND_RULE}`}
           </p>
         </div>
 

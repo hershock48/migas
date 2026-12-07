@@ -5,7 +5,8 @@
  * that is actually in them.
  *
  * Just enough SMTP for nodemailer (no TLS, no sign-in), and just enough MIME
- * to get the plain-text body out of a message that may carry attachments.
+ * to get the plain-text body out of a message that may carry attachments,
+ * the address a reply would go to, and the text of a calendar invite.
  *
  * Nothing here is used by the site itself. It is never deployed.
  */
@@ -30,17 +31,20 @@ function read(raw, out) {
     return h;
   }
   const name = /filename="?([^";]+)"?/i.exec(h["content-disposition"] ?? "")?.[1];
-  if (name) out.attachments.push(name);
-  else if (/^text\/plain/i.test(type) && out.text === undefined) {
-    const how = (h["content-transfer-encoding"] ?? "7bit").toLowerCase();
-    const bytes = how === "base64" ? Buffer.from(body, "base64") : Buffer.from(how === "quoted-printable" ? unQuoted(body) : body, "latin1");
-    out.text = bytes.toString("utf8").replace(/\r\n/g, "\n").trim();
+  const how = (h["content-transfer-encoding"] ?? "7bit").toLowerCase();
+  const bytes = () => (how === "base64" ? Buffer.from(body, "base64") : Buffer.from(how === "quoted-printable" ? unQuoted(body) : body, "latin1"));
+  if (name) {
+    out.attachments.push(name);
+    // A text attachment (the invite) is kept as sent, line endings and all, so its lines can be measured.
+    if (/^text\//i.test(type)) (out.files ??= []).push({ name, text: bytes().toString("utf8") });
+  } else if (/^text\/plain/i.test(type) && out.text === undefined) {
+    out.text = bytes().toString("utf8").replace(/\r\n/g, "\n").trim();
   }
   return h;
 }
 
 export function startSmtpSink({ port = 2525 } = {}) {
-  /** Each message: { to: [addresses], subject, text, attachments: [file names] } */
+  /** Each message: { to: [addresses], subject, text, replyTo, attachments: [file names], files: [{ name, text }] for text attachments } */
   const messages = [];
   const sink = {
     messages,
@@ -68,7 +72,7 @@ export function startSmtpSink({ port = 2525 } = {}) {
           inData = false;
           const out = { to, attachments: [] };
           const h = read(raw, out);
-          messages.push({ to, subject: h.subject ?? "", text: out.text ?? "", attachments: out.attachments });
+          messages.push({ to, subject: h.subject ?? "", text: out.text ?? "", replyTo: h["reply-to"], attachments: out.attachments, files: out.files ?? [] });
           to = [];
           say("250 kept");
           continue;

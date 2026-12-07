@@ -67,7 +67,13 @@ export async function sendMailChecked(opts: Mail): Promise<{ ok: boolean; error?
     return { ok: false, error: !t || !from ? "Outgoing mail is not set up yet." : "There is no real address to send to yet." };
   }
   try {
-    await t.sendMail({ from, ...opts });
+    /* A reply should reach him. The grower's emails say "reply to this email"
+       to move a call, and they are sent from whatever mailbox sends the site's
+       mail, which need not be one he reads. So a mail with no reply address of
+       its own gets the address his bookings land at. */
+    const land = process.env.MIGAS_NOTIFY_TO?.trim();
+    const replyTo = opts.replyTo ?? (land && land !== from ? land : undefined);
+    await t.sendMail({ from, ...opts, replyTo });
     return { ok: true };
   } catch (err) {
     // Logged, not surfaced. The visitor has already done their part correctly.

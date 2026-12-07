@@ -4,6 +4,7 @@ import { ADMIN_COOKIE, cookieIsValid, pinConfigured, pinIsShort } from "@/lib/ad
 import { DRAFT_FIELD, DRAFT_MAX, MAX_BLOCKS, OPEN_EVERY_DAY, availabilityStatus, getAvailability, type StoredAvailability } from "@/lib/availability";
 import { upcomingBookings, type Booking } from "@/lib/bookings";
 import { busyFeedStatus } from "@/lib/busy";
+import { callLink } from "@/lib/call";
 import { mailConfigured } from "@/lib/mail";
 import { payStatus } from "@/lib/pay";
 import { removedCalls } from "@/lib/removed";
@@ -453,13 +454,21 @@ export default async function Admin({
       yes: "On. You and the grower each get an email the day before a call. The grower gets none for a call booked less than a day ahead",
       no: smtpOn && status.configured ? "Off. Mail is connected; it still needs its timer switched on by Glazed Web" : "Off. It starts once outgoing mail is connected",
     },
+    {
+      /* One link serves every call (lib/call.ts), so a grower who joins early
+         could walk into the call before theirs. The waiting room is what stops that. */
+      k: "Video link",
+      ok: Boolean(callLink()),
+      yes: "On. Every confirmation, invite and reminder carries your video link. Keep the waiting room on in your meeting settings, because one link serves every call",
+      no: "No link yet. Growers are told the link comes by email before the call, so send it yourself until Glazed Web has your meeting link",
+    },
   ];
-  /* All five on, and the calendar link carries something: then the tiles are one
+  /* All six on, and the calendar link carries something: then the tiles are one
      line he can open. Zero busy times usually means the link is to the wrong
      calendar (README, the call of 2026-11-22), so that never folds away. */
   const allOn = tiles.every((t) => t.ok) && feed.blocks > 0;
   const tileList = (
-    <dl className="mt-4 grid gap-px overflow-hidden rounded-xl2 border border-line bg-line sm:grid-cols-2 lg:grid-cols-5">
+    <dl className="mt-4 grid gap-px overflow-hidden rounded-xl2 border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
       {tiles.map((s) => (
         <div key={s.k} className="bg-ink-panel px-5 py-5">
           <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">{s.k}</dt>

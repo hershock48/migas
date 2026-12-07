@@ -11,6 +11,7 @@ import {
 import { DRAFT_FIELD, DRAFT_MAX, MAX_BLOCKS, OPEN_EVERY_DAY, getAvailabilityForWrite, saveAvailability, withoutPast, type StoredAvailability } from "@/lib/availability";
 import { deleteBooking, getBooking, getsReminder, saveBooking, upcomingBookings, type Booking } from "@/lib/bookings";
 import { buildIcs, toInstant } from "@/lib/ics";
+import { callLines, callLink } from "@/lib/call";
 import { closeCheckouts, payConfigured, payLink } from "@/lib/pay";
 import { keepRemoved, removedJustNow, unkeep } from "@/lib/removed";
 import { caller, startAdminTry } from "@/lib/throttle";
@@ -516,6 +517,7 @@ async function tellMoved(b: Booking, was: Booking): Promise<boolean> {
       description,
       attendeeEmail: b.email,
       sequence: b.sequence,
+      location: callLink() ?? undefined,
     });
   // A call moved to less than a day away gets no grower reminder (getsReminder in lib/bookings.ts).
   const reminder = Boolean(process.env.CRON_SECRET) && mailConfigured() && getsReminder(b);
@@ -528,6 +530,8 @@ async function tellMoved(b: Booking, was: Booking): Promise<boolean> {
       `New time:  ${when}`,
       `Length:    ${b.minutes} minutes`,
       `Reference: ${b.ref}`,
+      "",
+      ...callLines(),
       "",
       b.paidAt ? "It is paid." : b.payByCard && payConfigured() ? `Pay for the call here: ${payLink(b)}` : "",
       reminder ? "A reminder goes out the day before." : "",

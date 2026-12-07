@@ -1,6 +1,7 @@
 "use server";
 
-import { COMANAGE_APPLY, INTAKE, MOVE_NOTICE, SESSIONS, SITE } from "@/lib/site";
+import { COMANAGE_APPLY, INTAKE, MOVE_NOTICE, REFUND_RULE, SESSIONS, SITE } from "@/lib/site";
+import { callLines, callLink, callNote, callSummary } from "@/lib/call";
 import { mailConfigured, notifyTo as notifyAddress, sendMail, sendMailChecked, type Attachment } from "@/lib/mail";
 import { bookingsConfigured, deleteBooking, getsReminder, saveBooking, upcomingBookings, type Booking } from "@/lib/bookings";
 import { newPayKey, payConfigured, payLink, payPath } from "@/lib/pay";
@@ -282,6 +283,7 @@ export async function requestBooking(_prev: FormState, fd: FormData): Promise<Fo
       title,
       description,
       attendeeEmail: email,
+      location: callLink() ?? undefined,
     });
   const ownerIcs = inviteWith(`${SITE.name} - ${session!.name} - ${name}`, brief);
   const visitorIcs = growerInvite(ref, slot, session!.minutes, session!.name, email);
@@ -399,7 +401,7 @@ export async function requestBooking(_prev: FormState, fd: FormData): Promise<Fo
     subject: `[${ref}] ${session!.name} - ${name} - ${when}`,
     replyTo: email,
     // "none" read as no reminder at all, and then his own came. Only the grower's is skipped.
-    text: `${brief}\n\nPayment: ${payUrl ? "card link sent with the confirmation" : "invoice"}\nReminder: ${reminder ? "automatic, the day before" : remindersOn ? "none for the grower, booked less than a day ahead" : "not on"}`,
+    text: `${brief}\n\nVideo link: ${callLink() ?? "none is set yet, so send them one before the call"}\nPayment: ${payUrl ? "card link sent with the confirmation" : "invoice"}\nReminder: ${reminder ? "automatic, the day before" : remindersOn ? "none for the grower, booked less than a day ahead" : "not on"}`,
     attachments: [...photos.attachments, asAttachment(ownerIcs)],
   });
   const toOwner = ownerMail.ok;
@@ -425,10 +427,12 @@ export async function requestBooking(_prev: FormState, fd: FormData): Promise<Fo
       `Price:     ${money(session!.price)}`,
       `Reference: ${ref}`,
       "",
+      ...callLines(),
+      "",
       // The link is this site's, and it works until the call is paid or removed.
       payUrl ? `Pay for the call here: ${payLink(record)}` : "We'll confirm the time by reply and send an invoice to pay before the call.",
       // The rule was only in a closed FAQ answer on the site.
-      `To move the call, reply to this email. ${MOVE_NOTICE}`,
+      `To move the call, reply to this email. ${MOVE_NOTICE} ${REFUND_RULE}`,
       "",
       "We read your facility profile and photos before the call.",
       reminder ? "A reminder goes out the day before." : "",
@@ -451,6 +455,7 @@ export async function requestBooking(_prev: FormState, fd: FormData): Promise<Fo
     summary: [
       `${session!.name}, ${session!.minutes} minutes`,
       when,
+      callSummary(toVisitor),
       payUrl ? `${money(session!.price)}, pay by card below` : `${money(session!.price)}, invoiced before the call`,
       n === 0
         ? toVisitor
@@ -491,8 +496,9 @@ const growerInvite = (ref: string, slot: string, minutes: number, sessionName: s
     localStart: slot,
     minutes,
     title: `${SITE.name} - ${sessionName}`,
-    description: `${sessionName}, ${minutes} minutes, ${describeSlot(slot)}\nReference: ${ref}`,
+    description: `${sessionName}, ${minutes} minutes, ${describeSlot(slot)}\nReference: ${ref}\n${callNote()}`,
     attendeeEmail: email,
+    location: callLink() ?? undefined,
   });
 
 /** The answer to a booking sent again that had arrived the first time. It is
@@ -510,6 +516,7 @@ function alreadyBooked(b: Booking): FormState {
     summary: [
       `${b.sessionName}, ${b.minutes} minutes`,
       describeSlot(b.slot),
+      callSummary(false),
       payUrl ? `${money(b.price)}, pay by card below` : `${money(b.price)}, invoiced before the call`,
     ],
   };

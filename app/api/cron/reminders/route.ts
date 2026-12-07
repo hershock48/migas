@@ -3,6 +3,7 @@ import { bookedAt, bookingsStarting, getBooking, getsReminder, saveBooking, type
 import { notifyTo, sendMail } from "@/lib/mail";
 import { payConfigured, payLink } from "@/lib/pay";
 import { describeSlot } from "@/lib/slots";
+import { callLines, callLink } from "@/lib/call";
 import { AVAILABILITY, SITE } from "@/lib/site";
 
 /** "Today", "Tomorrow" or the weekday, for a call's local date. His subject said
@@ -59,6 +60,9 @@ export async function GET(req: Request) {
         "",
         `Length:    ${b.minutes} minutes`,
         `Reference: ${b.ref}`,
+        "",
+        ...callLines(),
+        "",
         // The pay link is worked out here, not read off the booking. It used to
         // be a Stripe address saved at booking, which Stripe had ended a day
         // later, long before this email went out.
@@ -76,7 +80,7 @@ export async function GET(req: Request) {
         to: notifyTo(SITE.email),
         subject: `[${b.ref}] ${dayWord(b.slot, now)}: ${b.sessionName} - ${b.name} - ${when}`,
         replyTo: b.email,
-        text: `${b.name} <${b.email}> ${b.phone}\n${b.sessionName}, ${b.minutes} minutes, ${when}\n${b.paidAt ? "Paid." : "Not paid yet."}`,
+        text: `${b.name} <${b.email}> ${b.phone}\n${b.sessionName}, ${b.minutes} minutes, ${when}\n${b.paidAt ? "Paid." : "Not paid yet."}${callLink() ? `\nVideo link: ${callLink()}` : "\nNo video link is set, so send them one."}`,
       }));
     if (toGrower || toOwner) {
       /* Read again before writing back. The record above was read at the start
