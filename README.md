@@ -674,7 +674,8 @@ it, and so do his own copies. The confirmation screen says the call is by
 video and where the link is, and never shows the link. No public page carries
 it. Unset, everything says the call is by video and that the link comes by
 email before the call, his copy of each booking tells him to send one, and
-`/admin` shows the setting as missing.
+`/admin` shows the setting as missing. A value that is not an https address is
+not sent to anyone, and `/admin` says a link is set and is not being used.
 
 One link serves every call, and anyone who books is sent it. A grower who
 joins early could walk into the call before theirs. So the room needs its
@@ -695,7 +696,9 @@ email repeats the two rules.
 
 Checked on the laptop: one booking with the link set and one without, their
 emails and invites read through the mail stand-in (26 checks), and
-`tools/pay-check.mjs` at 78 of 78. The stand-in now keeps a message's reply
+`tools/pay-check.mjs` at 78 of 78. A second look the same day sent the
+day-before reminder and a moved call with the link set, and booked once with a
+link that is not https (16 more checks). The stand-in now keeps a message's reply
 address and the text of its invite. Not checked: a real meeting link in a real
 calendar app.
 

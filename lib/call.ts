@@ -40,6 +40,10 @@ export function callLink(): string | null {
   }
 }
 
+/** A link was set and is not one this will send (not an https address). /admin
+ *  says that, where "no link yet" would send someone looking in the wrong place. */
+export const callLinkRefused = (): boolean => Boolean(process.env.MIGAS_CALL_LINK?.trim()) && !callLink();
+
 /** For an email to the grower: the link on its own line, then how to use it. */
 export function callLines(): string[] {
   const link = callLink();

@@ -4,7 +4,7 @@ import { ADMIN_COOKIE, cookieIsValid, pinConfigured, pinIsShort } from "@/lib/ad
 import { DRAFT_FIELD, DRAFT_MAX, MAX_BLOCKS, OPEN_EVERY_DAY, availabilityStatus, getAvailability, type StoredAvailability } from "@/lib/availability";
 import { upcomingBookings, type Booking } from "@/lib/bookings";
 import { busyFeedStatus } from "@/lib/busy";
-import { callLink } from "@/lib/call";
+import { callLink, callLinkRefused } from "@/lib/call";
 import { mailConfigured } from "@/lib/mail";
 import { payStatus } from "@/lib/pay";
 import { removedCalls } from "@/lib/removed";
@@ -460,7 +460,9 @@ export default async function Admin({
       k: "Video link",
       ok: Boolean(callLink()),
       yes: "On. Every confirmation, invite and reminder carries your video link. Keep the waiting room on in your meeting settings, because one link serves every call",
-      no: "No link yet. Growers are told the link comes by email before the call, so send it yourself until Glazed Web has your meeting link",
+      no: callLinkRefused()
+        ? "A link is set, but it is not a web address that starts with https, so it is not being used. Tell Glazed Web. Until it is fixed, send growers the link yourself"
+        : "No link yet. Growers are told the link comes by email before the call, so send it yourself until Glazed Web has your meeting link",
     },
   ];
   /* All six on, and the calendar link carries something: then the tiles are one
