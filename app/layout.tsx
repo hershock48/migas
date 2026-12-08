@@ -30,6 +30,10 @@ const sans = Inter({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
+  // "./" is the page being served, worked out by Next for each page, so one
+  // line here gives every page its own canonical address. A plain "/" would
+  // have told a search engine that every page is a copy of the home page.
+  alternates: { canonical: "./" },
   title: {
     default: `${SITE.name} - ${SITE.tagline}`,
     // Every page sets its own title and gets the brand appended once. The live site
@@ -69,33 +73,15 @@ export const metadata: Metadata = {
       COMANAGEMENT_LIVE
         ? "Consulting calls and facility co-management for indoor cultivators, from a working commercial facility."
         : "Consulting calls for indoor cultivators, from a working commercial facility.",
-    /**
-     * NOT SITE.url, and the /demo is load-bearing until they sign.
-     *
-     * The host split in next.config.ts makes migas.glazedweb.com/ the PROPOSAL and serves
-     * this site at /demo. So the site's own canonical share URL is no longer the root of
-     * the host it is currently served from.
-     *
-     * Slack and iMessage link a card to whatever URL was pasted, so they were fine either
-     * way. Facebook and LinkedIn canonicalize the share object to og:url — meaning a demo
-     * link posted there would have unfurled correctly and then landed the click on the
-     * proposal. He is being sent the demo to look at the site, not to re-read the pitch.
-     *
-     * metadataBase stays SITE.url, so the leading-slash og:image still resolves against the
-     * origin rather than picking up this path.
-     *
-     * ON THE DAY THEY SIGN this goes back to SITE.url, in the same commit that deletes the
-     * rewrites() block and public/pitch/migas. All three are one change.
-     */
-    url: `${SITE.url}/demo`,
+    // The page being served, the same way as the canonical address above.
+    // Facebook and LinkedIn file a share under og:url, so a consulting link
+    // shared there has to name the consulting page.
+    url: "./",
     // Relative is fine and resolves absolute against metadataBase above, which the spec
     // requires — a relative og:image is simply dropped by most scrapers.
     images: [OG_IMAGE],
   },
   twitter: { card: "summary_large_image", images: [OG_IMAGE.url] },
-  // This is a pitch build, so the meta robots tag agrees with the HTTP header set in
-  // next.config.ts. Both go on the day it becomes his real site.
-  robots: { index: false, follow: false },
 };
 
 /**

@@ -172,19 +172,15 @@ export default function OnePager() {
 
         {/* ── Foot ─────────────────────────────────────────────────────────── */}
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t-2 border-ink pt-5 text-sm">
-          {/* SITE.url plus the /demo prefix, NOT SITE.liveSite: a printed URL outlives
-              the print, and mi-gas.net has no such page until cutover day. This loses
-              its /demo in the same commit that retires the host split — search for
-              "ON THE DAY THEY SIGN" in app/layout.tsx, which carries the same seam. */}
           {/* Links, not text: a saved PDF keeps them, so the copy that travels in
               a group chat is one tap from the application. */}
           <p className="font-bold text-ink">
             Apply, or book a call:{" "}
             <a
-              href={`${SITE.url}/demo/co-management`}
+              href={`${SITE.url}/co-management`}
               className="font-normal text-ink/75 underline decoration-ink/30 underline-offset-2"
             >
-              {SITE.url.replace("https://", "")}/demo/co-management
+              {SITE.url.replace("https://", "")}/co-management
             </a>
           </p>
           <a href={PATREON.url} className="text-ink/60 underline decoration-ink/30 underline-offset-2">

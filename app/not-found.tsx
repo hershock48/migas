@@ -30,8 +30,7 @@ export default function NotFound() {
       </p>
       {/* The home page, the header's pages (Reviews only once a real review exists,
           as in the header), plus Patreon: the old links that break are mostly guide
-          pages, and the guides live there now. HomeLink, because on the test address
-          "/" is the proposal. */}
+          pages, and the guides live there now. */}
       <ul className="mt-10 grid max-w-2xl gap-3 sm:grid-cols-2">
         <li>
           <HomeLink className="card lift flex items-center justify-between p-5 text-bone hover:border-edge hover:text-flare">

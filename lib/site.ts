@@ -82,10 +82,6 @@
  */
 export const COMANAGEMENT_LIVE = false;
 
-/** The test address and the site's home on it. They live in lib/pitch.ts, which
- *  says why. */
-export { PITCH_HOME, PITCH_HOST } from "./pitch";
-
 export const SITE = {
   name: "MI Gas",
   // His Patreon describes the work more sharply than his own website does:
@@ -108,30 +104,16 @@ export const SITE = {
   // phone anywhere rather than a broken tel: link.
   phone: null as string | null,
   /**
-   * WHERE THIS BUILD IS SERVED, and it is not their domain. This said
-   * "https://mi-gas.net" — the client's live Squarespace site — and it is metadataBase,
-   * so every absolute URL in the page's metadata was built against it. Two consequences,
-   * both live:
+   * WHERE THE SITE IS SERVED. It is metadataBase, so every absolute address in
+   * a page's metadata is built on it: the canonical link, og:url, og:image and
+   * the ids in the structured data. The Stripe return addresses and the pay
+   * link written into emails read it too.
    *
-   * og:image resolved to https://mi-gas.net/og.jpg. og.jpg is a file in THIS repo's
-   * public/ folder, deployed to migas.glazedweb.com; nothing puts it on their Squarespace
-   * domain. So Apple fetched the page fine, read the title, went looking for the image at
-   * an address that has never had it, found nothing, and fell back to the compact card
-   * with app/apple-icon.png in the little square slot. Which is exactly what he was
-   * looking at: the right title, the right domain underneath, and the site favicon
-   * instead of the card.
-   *
-   * og:url resolved to https://mi-gas.net, so every share of this pitch build named their
-   * EXISTING site as its canonical address. A platform that follows og:url would have
-   * shown their old Squarespace page to somebody we sent here deliberately.
-   *
-   * On the day this becomes their real site, this becomes https://mi-gas.net and
-   * liveSite below goes away with the rest of the pitch scaffolding.
+   * Until 2026-12-08 this was https://migas.glazedweb.com, the studio's test
+   * address, where the site sat under /demo beside the August proposal. That
+   * host now sends every page here (next.config.ts).
    */
-  url: "https://migas.glazedweb.com",
-  /** Their current Squarespace site. Referenced where we mean "their existing site",
-   *  never as this build's own address. */
-  liveSite: "https://mi-gas.net",
+  url: "https://mi-gas.net",
   // Note the capital M. His own site links to the lowercase form, which 403s.
   patreon: "https://www.patreon.com/Mi_gas_",
   instagram: "https://instagram.com/mi_gas_2.0",

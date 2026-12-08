@@ -43,66 +43,59 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: 4_450_000 },
   },
 
-  // ── The host split ──────────────────────────────────────────────────────────
-  //
-  // migas.glazedweb.com serves TWO things: the proposal at its root, and a full copy
-  // of the client's site at /demo. mi-gas.net, when it becomes theirs, serves the site
-  // at its root with no proposal anywhere.
-  //
-  // THESE MUST BE IN beforeFiles. A plain rewrites() array is afterFiles, which only
-  // runs once Next has failed to find a page, and app/page.tsx already answers "/", so
-  // the root rewrite would silently never fire and the proposal would never appear.
-  //
-  // Host-scoped rather than basePath: "/demo", because basePath is global to a build
-  // and would bury the real site under /demo the day the domain goes live.
-  //
-  // One accepted wart: links inside the demo are root-relative, so the /demo prefix
-  // drops off after the first click. Nothing 404s, and the alternative is rewriting
-  // every href in the app for the benefit of a temporary host.
-  //
-  // The one link that wart broke was the home link. "/" on this host is the proposal,
-  // so the logo took a visitor out of the site and into the pitch, and its prefetch
-  // logged a 404 on every page. Found 2026-11-27. Home links go through
-  // components/HomeLink.tsx, which sends them to /demo on this host. The host name
-  // below has to match PITCH_HOST in lib/pitch.ts.
-  //
-  // Delete this block and public/pitch/migas the day they sign or pass.
-  async rewrites() {
-    const onPitchHost = [{ type: "host" as const, value: "migas.glazedweb.com" }];
-    return {
-      beforeFiles: [
-        { source: "/", destination: "/pitch/migas/index.html", has: onPitchHost },
-        { source: "/demo", destination: "/", has: onPitchHost },
-        { source: "/demo/:path*", destination: "/:path*", has: onPitchHost },
-      ],
-    };
-  },
-
   /**
-   * The agreement lived in this repo at /agreement from September 3 to
+   * Three sets, and the order matters: the first match wins.
+   *
+   * THE AGREEMENT lived in this repo at /agreement from September 3 to
    * September 10, 2026 (Anchor's clickwrap ported, lib/agreement.ts), then
    * moved to the studio site with the other custom orders: the migas row in
    * glazedweb/lib/customOrders.js renders glazedweb.com/agreement/migas and the
-   * build page beside it. One home. Anyone holding the old link, including the
-   * proposal as it was texted around between those dates, lands on the right
-   * page. permanent: true is a 308, which preserves method.
+   * build page beside it. Anyone holding the old link lands on the right page.
+   *
+   * THE STUDIO'S TEST ADDRESS. Until 2026-12-08 migas.glazedweb.com served the
+   * August proposal at its root and this site under /demo. Every page there
+   * now goes to the same page on mi-gas.net, so a link he was texted in the
+   * autumn still opens, and no second copy of the site sits where a search
+   * engine can find it. /api is left alone on purpose: a pay link in an email
+   * already sent is /api/pay on that host, and it keeps working there with no
+   * hop in between. The proposal itself is gone from the repo.
+   *
+   * HIS OLD SQUARESPACE ADDRESSES, read from that site's own sitemap on
+   * 2026-12-08. /reviews exists here under the same name. The shop and the
+   * guide store are not coming back in that form (his direction on the call
+   * of 2026-08-27, and no guide was ever sold), but their addresses are 307s and
+   * not 308s, so a browser does not remember them for good if he changes his
+   * mind.
    */
   async redirects() {
-    return [{ source: "/agreement", destination: "https://www.glazedweb.com/agreement/migas", permanent: true }];
+    const onTestHost = [{ type: "host" as const, value: "migas.glazedweb.com" }];
+    const live = "https://mi-gas.net";
+    return [
+      { source: "/agreement", destination: "https://www.glazedweb.com/agreement/migas", permanent: true },
+
+      { source: "/demo", has: onTestHost, destination: live, permanent: true },
+      { source: "/demo/:path*", has: onTestHost, destination: `${live}/:path*`, permanent: true },
+      { source: "/", has: onTestHost, destination: live, permanent: true },
+      { source: "/:path((?!api/|_next/).+)", has: onTestHost, destination: `${live}/:path`, permanent: true },
+
+      { source: "/home", destination: "/", permanent: true },
+      { source: "/contact", destination: "/connect", permanent: true },
+      { source: "/shop", destination: "/", permanent: false },
+      { source: "/shop/:path*", destination: "/", permanent: false },
+      { source: "/cart", destination: "/", permanent: false },
+      { source: "/flower-guide", destination: "/#learn", permanent: false },
+    ];
   },
 
-  // This build is a pitch, not the client's live site. Until MI Gas signs, every
-  // path must stay out of the index: it is a full copy of their content and must
-  // never compete with mi-gas.net for their own name. Delete the X-Robots-Tag entry
-  // below on the day it becomes their real site, and not before. The second entry
-  // holds the security headers and stays.
+  // The "noindex" header that kept the test copy out of search came off on
+  // 2026-12-08, with the robots line in app/layout.tsx, the day the site moved
+  // to mi-gas.net. What is left are the security headers.
   async headers() {
     return [
-      { source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
-      // These stay on launch day; only the line above comes out. The site sent
-      // none of them: a page could be framed by another site, and a browser was
-      // free to guess a file's type. The last two were added on 2026-11-30, for
-      // a site whose /admin lists callers' names, emails and phones.
+      // The site once sent none of them: a page could be framed by another
+      // site, and a browser was free to guess a file's type. The last two were
+      // added on 2026-11-30, for a site whose /admin lists callers' names,
+      // emails and phones.
       {
         source: "/:path*",
         headers: [

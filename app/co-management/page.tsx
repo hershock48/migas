@@ -18,8 +18,7 @@ export const metadata: Metadata = {
    * This page gets its own link card, because it is the page that gets forwarded:
    * into a facility's ownership group, and into the division conversations. Next
    * does not deep-merge openGraph (see OG_IMAGE in lib/site.ts), so the block
-   * restates everything; the url carries the same /demo seam as app/layout.tsx and
-   * loses it in the same cutover commit.
+   * restates everything, the url included.
    */
   openGraph: {
     type: "website",
@@ -27,7 +26,7 @@ export const metadata: Metadata = {
     title: `Co-Management - ${SITE.name}`,
     description:
       "We steer irrigation and climate remotely off your sensor data while your head grower runs the floor. Four tiers, set by flower rooms or lights.",
-    url: `${SITE.url}/demo/co-management`,
+    url: `${SITE.url}/co-management`,
     images: [
       {
         url: "/og-comanagement.jpg",

@@ -4,8 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import HomeLink from "./HomeLink";
-// lib/pitch.ts, not lib/site.ts: see the note above Nav.
-import { PITCH_HOME } from "@/lib/pitch";
 
 /**
  * THE MOBILE MENU USED TO CLOSE ON THE PATHNAME, AND THAT IS WHY "BOOK A CONSULT" LOOKED
@@ -41,11 +39,8 @@ export default function Nav({ items, logo }: { items: readonly { href: string; l
   const [open, setOpen] = useState(false);
   const route = usePathname();
   useEffect(() => setOpen(false), [route]);
-  /* The page the header marks. On the test address the site is under /demo
-     (next.config.ts), and the browser's path there is /demo/consulting, so the
-     header marked nothing on the consulting page (audit, 2026-11-28). Elsewhere
-     no page lives under /demo, so taking it off changes nothing. */
-  const path = route === PITCH_HOME ? "/" : route?.startsWith(`${PITCH_HOME}/`) ? route.slice(PITCH_HOME.length) : route;
+  /* The page the header marks. */
+  const path = route;
   const toggleRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -88,7 +83,6 @@ export default function Nav({ items, logo }: { items: readonly { href: string; l
             its outlines are about 2px in an 867px-wide source, so they scale to nothing: at
             28px the crown and the bursts are indistinguishable noise and MIGAS is a smudge. It
             resolves at 32px and is clean at 40, which fits a 68px bar with room to spare. */}
-        {/* HomeLink, not Link: on the test address "/" is the proposal. */}
         <HomeLink className="flex items-center" aria-label="MI Gas home">
           {logo}
         </HomeLink>
