@@ -783,9 +783,41 @@ mi-gas.net, `www` and plain http both landing on `https://mi-gas.net`, and the t
 host sending its pages across. Not checked: a booking made on the live address, and
 how the site looks to Google, which takes days.
 
-**Still to do:** set the mail variables and `CRON_SECRET`, book one real test call, and
-add the site in Google Search Console with the sitemap. Until the mail variables are
-set, a booking is saved and shows in `/admin`, and no email goes to anyone.
+**Still to do:** set `CRON_SECRET`, book one real test call, and add the site in Google
+Search Console with the sitemap. Mail was switched on the same day; see below.
+
+### Mail, the same day
+
+The site sends through Resend, as `MI Gas <bookings@mi-gas.net>`. Jake's own mailbox
+is Microsoft 365, which is ending plain SMTP sign-in, and a Gmail sender would have put
+a Gmail address on a $250 call. The Resend account is Kevin's (the free plan, 100 emails
+a day when it was opened) and its name never shows on an email. Nothing receives mail at
+`bookings@mi-gas.net`: every email carries a Reply-To, so a reply goes to the address
+his bookings land at, or to the grower on his own copy.
+
+Four records were added at Squarespace beside the website's three, all read off Resend's
+dashboard for this domain, which is what it verifies against:
+
+| Type | Name | Value |
+| --- | --- | --- |
+| CNAME | `send` | `send.forge.rmta.net` |
+| CNAME | `rsend` | `rsend.forge.rmta.net` |
+| TXT | `resend._domainkey` | the public DKIM key, from Resend's Domains page |
+| TXT | `_dmarc` | `v=DMARC1; p=none;` |
+
+Resend's older guides describe an MX and an SPF record on `send` instead of the two
+CNAMEs. The dashboard is the authority. Its optional MX record on the apex, for
+receiving mail, was not added.
+
+In Vercel, production only: `SMTP_HOST` `smtp.resend.com`, `SMTP_PORT` `465`,
+`SMTP_USER` `resend`, `SMTP_FROM` as above, and `SMTP_PASS`, which is a Resend API key
+with sending access to this one domain. Kevin made the key and entered it himself.
+
+Checked: Resend showed the domain verified five minutes after it was added. `/admin`
+on the live site says outgoing mail is on, its test button reported the email sent, and
+Resend's log shows that email delivered to the bookings address. Not checked: that it
+reached his inbox and not his spam folder, and a real booking's three emails with the
+calendar invite attached.
 
 ## Schedule and pay, and the reminder
 
