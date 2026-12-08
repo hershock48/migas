@@ -10,11 +10,10 @@ instead), consulting at his stated $250 an hour, a new co-management offer in hi
 terms, and a booking flow whose availability he can edit himself at `/admin` and which
 reads his own calendar back to close the double-booking gap.
 
-**It is built to be served at mi-gas.net.** Until 2026-12-08 it was a test copy at
+**It is live at https://mi-gas.net since 2026-12-08.** Until then it was a test copy at
 migas.glazedweb.com/demo, kept out of search, with the August proposal at that host's
-root. The code side of the move is done and is described in
-[The move to mi-gas.net](#the-move-to-mi-gasnet-2026-12-08), which also says what the
-domain itself needs.
+root. [The move to mi-gas.net](#the-move-to-mi-gasnet-2026-12-08) says what changed in
+the code and at the domain, and how to go back.
 
 ---
 
@@ -746,10 +745,12 @@ paying customer. The guide videos and PDFs live in the Squarespace site, about t
 its ten hours of video storage, and they go when that plan is cancelled. He should
 download them first.
 
-**What the domain needs.** mi-gas.net is registered at Squarespace and its DNS is there
-too. It had no mail records and no TXT records, so nothing but the website depends on
-it. In the Vercel project the apex is the site and `www` is a 308 to it. The records,
-as Vercel gave them on 2026-12-08:
+**The domain.** mi-gas.net is registered at Squarespace and its DNS is there too. It
+had no mail records and no TXT records, so nothing but the website depended on it. In
+the Vercel project the apex is the site and `www` is a 308 to it. The records were
+changed on 2026-12-08 in the Squarespace panel (Domains, mi-gas.net, DNS), signed in as
+Kevin, whom Jake had invited. The panel asks for a Google sign-in check before it lets a
+record be edited. These are the three, as Vercel gave them, each with a 30 minute TTL:
 
 | Type | Name | Value |
 | --- | --- | --- |
@@ -757,24 +758,34 @@ as Vercel gave them on 2026-12-08:
 | A | `@` | `216.150.16.1` |
 | CNAME | `www` | `065acc19a5c24d9e.vercel-dns-017.com` |
 
-They replace the preset Squarespace calls "Squarespace Defaults" (four A records and a
-`www` CNAME to `ext-sq.squarespace.com`). To go back, delete the three and add that
-preset again from "Add preset". The registration stays at Squarespace and has to keep
+They replaced the preset Squarespace calls "Squarespace Defaults" (four A records,
+`198.185.159.144`, `198.185.159.145`, `198.49.23.144` and `198.49.23.145`, and a `www`
+CNAME to `ext-sq.squarespace.com`). The panel offers "Replace preset" when the first
+new record is saved, and that removes all five. To go back, delete the three and add
+that preset again from "Add preset". The preset called "Squarespace Domain Connect"
+was left alone. The registration stays at Squarespace and has to keep
 renewing. The website plan there is a separate bill and can be cancelled once the
 guides are saved.
 
 The domain's nameserver list is odd and it is fine. The registry lists eight, four
 `nsone.net` and four `squarespacedns.com`, and Squarespace's panel calls that "custom
 nameservers". All eight answer from the same zone (same SOA, same serial), so a record
-changed in the panel is served by all of them.
+changed in the panel is served by all of them. That was checked after the change: each
+of the eight was asked directly and each gave the new records within a minute.
 
 **Checks.** `launch-check.mjs` in the session's scratch folder, 66 of 66 on a local
 build: canonical, `og:url` and `og:image` on four pages, no noindex left on them, the
 five pages that keep theirs, robots and sitemap, the proposal gone, his six old
-addresses, and ten addresses on the test host. `tools/pay-check.mjs`, 78 of 78.
+addresses, and ten addresses on the test host. `tools/pay-check.mjs`, 78 of 78. Then
+`live-check.mjs` against the real addresses once Vercel had issued the certificate, 59
+of 59: the same checks over https, each page's link-preview picture loading from
+mi-gas.net, `www` and plain http both landing on `https://mi-gas.net`, and the test
+host sending its pages across. Not checked: a booking made on the live address, and
+how the site looks to Google, which takes days.
 
-**Still to do after the domain points here:** set the mail variables and `CRON_SECRET`,
-book one real test call, and add the site in Google Search Console with the sitemap.
+**Still to do:** set the mail variables and `CRON_SECRET`, book one real test call, and
+add the site in Google Search Console with the sitemap. Until the mail variables are
+set, a booking is saved and shows in `/admin`, and no email goes to anyone.
 
 ## Schedule and pay, and the reminder
 
