@@ -783,8 +783,27 @@ mi-gas.net, `www` and plain http both landing on `https://mi-gas.net`, and the t
 host sending its pages across. Not checked: how the site looks to Google, which takes
 days. A booking was made on the live address once mail was on; see below.
 
-**Still to do:** add the site in Google Search Console with the sitemap. Mail and the
-reminder's timer were switched on the same day; see below.
+Mail, the reminder's timer and Google Search Console were all done the same day; see
+below.
+
+### Google Search Console, the same day
+
+mi-gas.net is a Domain property in Search Console, under Kevin's glazedweb Google
+account. A Domain property covers `www` and both http and https. Google verified it by
+one more record at Squarespace:
+
+| Type | Name | Value |
+| --- | --- | --- |
+| TXT | `@` | `google-site-verification=wVJR1y7rWF_nyvkqiaJAR883TeEWwuJFbZ4CYvzhshU` |
+
+The record has to stay. Google checks it again from time to time, and the property is
+lost when it is gone. `https://mi-gas.net/sitemap.xml` was submitted there.
+
+Checked: two of the domain's nameservers and two public resolvers serve the record,
+Search Console said "Ownership verified", and a few minutes after the sitemap was
+submitted its row read "Success" with 4 pages discovered. Not checked: any page showing
+in Google's results, which takes days. Jake is not a user on the property; add him
+under Settings, Users and permissions when he wants to see it.
 
 ### Mail, the same day
 
