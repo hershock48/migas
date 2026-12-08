@@ -783,8 +783,21 @@ mi-gas.net, `www` and plain http both landing on `https://mi-gas.net`, and the t
 host sending its pages across. Not checked: how the site looks to Google, which takes
 days. A booking was made on the live address once mail was on; see below.
 
-Mail, the reminder's timer and Google Search Console were all done the same day; see
-below.
+Mail, the reminder's timer, his calendar and Google Search Console were all done the
+same day; see below.
+
+### His calendar, the same day
+
+`MIGAS_BUSY_ICS_URL` is set in Vercel, entered by Kevin. It is the public link of the
+iCloud calendar named Home on Jake's iPhone, which is his own and not his employer's. He
+turned his work calendar down because it goes if the job does. The link is nowhere in
+this repo. To end it he turns Public Calendar off on his phone.
+
+Checked: the link answers as a calendar, and `/admin` says "Connected. 0 busy times in
+the next three months are off the booking page". The feed has no event from today on,
+so there was nothing to take off. `/admin` also says two events that repeat monthly or
+yearly cannot be read; those dates go under Time off. Not checked: a new event of his
+coming off the booking page.
 
 ### Google Search Console, the same day
 
