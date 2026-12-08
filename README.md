@@ -780,11 +780,11 @@ addresses, and ten addresses on the test host. `tools/pay-check.mjs`, 78 of 78. 
 `live-check.mjs` against the real addresses once Vercel had issued the certificate, 59
 of 59: the same checks over https, each page's link-preview picture loading from
 mi-gas.net, `www` and plain http both landing on `https://mi-gas.net`, and the test
-host sending its pages across. Not checked: a booking made on the live address, and
-how the site looks to Google, which takes days.
+host sending its pages across. Not checked: how the site looks to Google, which takes
+days. A booking was made on the live address once mail was on; see below.
 
-**Still to do:** set `CRON_SECRET`, book one real test call, and add the site in Google
-Search Console with the sitemap. Mail was switched on the same day; see below.
+**Still to do:** set `CRON_SECRET`, and add the site in Google Search Console with the
+sitemap. Mail was switched on the same day; see below.
 
 ### Mail, the same day
 
@@ -815,9 +815,20 @@ with sending access to this one domain. Kevin made the key and entered it himsel
 
 Checked: Resend showed the domain verified five minutes after it was added. `/admin`
 on the live site says outgoing mail is on, its test button reported the email sent, and
-Resend's log shows that email delivered to the bookings address. Not checked: that it
-reached his inbox and not his spam folder, and a real booking's three emails with the
-calendar invite attached.
+Resend's log shows that email delivered to the bookings address.
+
+Then one test booking through the form on `https://mi-gas.net/consulting`, a half hour
+marked TEST in every field, with Resend's test inbox (`delivered@resend.dev`) as the
+grower. The page gave a reference, and Resend's log shows both emails delivered with the
+`.ics` invite attached: the confirmation to the grower with Reply-To set to the
+bookings address, and the notice to the bookings address with Reply-To set to the
+grower. The call was listed on `/admin` and removed from there, which put its time back
+and sent nothing. Its copy stays under "Removed in the last 30 days" until 2027-01-07.
+
+Not checked: that either email to Jake reached his inbox and not his spam folder, how
+the invite opens in a real mail program (Resend's test inbox cannot be read), photos
+attached to a booking on the live site, and the day-before reminder, which is off until
+`CRON_SECRET` is set.
 
 ## Schedule and pay, and the reminder
 
