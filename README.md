@@ -10,10 +10,11 @@ instead), consulting at his stated $250 an hour, a new co-management offer in hi
 terms, and a booking flow whose availability he can edit himself at `/admin` and which
 reads his own calendar back to close the double-booking gap.
 
-**It is still noindexed**, because it still serves from migas.glazedweb.com while his
-domain points at Squarespace. See [Going live](#going-live) — three separate things have
-to change together on cutover day, and the pitch page at the host root comes down with
-them.
+**It is built to be served at mi-gas.net.** Until 2026-12-08 it was a test copy at
+migas.glazedweb.com/demo, kept out of search, with the August proposal at that host's
+root. The code side of the move is done and is described in
+[The move to mi-gas.net](#the-move-to-mi-gasnet-2026-12-08), which also says what the
+domain itself needs.
 
 ---
 
@@ -440,6 +441,10 @@ the others, and the reschedule answer is live.
 
 ## The address to send him, and the logo (2026-11-27)
 
+**History as of 2026-12-08.** The site's address is `https://mi-gas.net`, the proposal
+is out of the repo, and `components/HomeLink.tsx` is a plain link to `/`. What follows
+is how it stood while the site was a test copy.
+
 `https://migas.glazedweb.com` on its own is the **proposal** from August, with
 the old prices in it. The site is `https://migas.glazedweb.com/demo`. Give out
 the second one. `/consulting`, `/connect` and `/admin` open the site at either
@@ -704,6 +709,72 @@ calendar app.
 
 Open with him: which service, whether a call missed without a word can still
 be moved, and the notes.
+
+## The move to mi-gas.net (2026-12-08)
+
+Jake, 2026-12-07: "Lets move the site on to: mi-gas.net". He invited Kevin to the
+Squarespace account that holds the domain.
+
+**What changed in the code**, in one commit so that none of it is live without the rest:
+
+- `SITE.url` is `https://mi-gas.net`. The canonical link, `og:url`, `og:image`, the ids
+  in the structured data, the Stripe return addresses and the pay link in emails all
+  read it.
+- The `X-Robots-Tag: noindex` header and the `robots` line in `app/layout.tsx` are gone.
+  `/admin`, `/co-management` while it is hidden, and the two `/og-card` canvases keep
+  their own noindex.
+- Every page has its own canonical address and its own `og:url`. Both are `"./"` in
+  `app/layout.tsx`, which Next resolves to the page being served. Before this, every
+  page's `og:url` was the home page.
+- `app/sitemap.ts` lists the pages the header links to, and `robots.txt` names it.
+- The August proposal (`public/pitch/migas`), the `rewrites()` block that put the site
+  under `/demo`, and `lib/pitch.ts` are deleted.
+- `migas.glazedweb.com` sends every page to the same page on mi-gas.net, with `/demo`
+  taken off the front. `/api` is not redirected there, so a pay link in an email already
+  sent still works on the old host.
+- His old Squarespace addresses go somewhere real. They were read from that site's own
+  sitemap: `/home` to `/`, `/contact` to `/connect`, `/shop`, `/shop/...` and `/cart` to
+  `/`, `/flower-guide` to the Patreon section of the home page. `/reviews` has the same
+  name here.
+
+**What the old site still had, checked before the move.** Its Shop listed thirteen
+products, every one marked sold out, and the order list for products was empty. Its
+guide store (`/flower-guide`: four guides at $200 and a package at $500) had an
+add-to-cart button that worked. The account shows two guide orders ever, both on
+2023-12-13, both for $0.00, both his own tests. So the move takes nothing away from a
+paying customer. The guide videos and PDFs live in the Squarespace site, about two of
+its ten hours of video storage, and they go when that plan is cancelled. He should
+download them first.
+
+**What the domain needs.** mi-gas.net is registered at Squarespace and its DNS is there
+too. It had no mail records and no TXT records, so nothing but the website depends on
+it. In the Vercel project the apex is the site and `www` is a 308 to it. The records,
+as Vercel gave them on 2026-12-08:
+
+| Type | Name | Value |
+| --- | --- | --- |
+| A | `@` | `216.150.1.1` |
+| A | `@` | `216.150.16.1` |
+| CNAME | `www` | `065acc19a5c24d9e.vercel-dns-017.com` |
+
+They replace the preset Squarespace calls "Squarespace Defaults" (four A records and a
+`www` CNAME to `ext-sq.squarespace.com`). To go back, delete the three and add that
+preset again from "Add preset". The registration stays at Squarespace and has to keep
+renewing. The website plan there is a separate bill and can be cancelled once the
+guides are saved.
+
+The domain's nameserver list is odd and it is fine. The registry lists eight, four
+`nsone.net` and four `squarespacedns.com`, and Squarespace's panel calls that "custom
+nameservers". All eight answer from the same zone (same SOA, same serial), so a record
+changed in the panel is served by all of them.
+
+**Checks.** `launch-check.mjs` in the session's scratch folder, 66 of 66 on a local
+build: canonical, `og:url` and `og:image` on four pages, no noindex left on them, the
+five pages that keep theirs, robots and sitemap, the proposal gone, his six old
+addresses, and ten addresses on the test host. `tools/pay-check.mjs`, 78 of 78.
+
+**Still to do after the domain points here:** set the mail variables and `CRON_SECRET`,
+book one real test call, and add the site in Google Search Console with the sitemap.
 
 ## Schedule and pay, and the reminder
 
@@ -1067,6 +1138,10 @@ hidden and rests the sun and the diagram on complete frames. With JavaScript dis
 is hidden and the booking form submits and validates.
 
 ## Going live
+
+**Done on 2026-12-08**, every item below, and recorded in
+[The move to mi-gas.net](#the-move-to-mi-gasnet-2026-12-08). This section is kept as it
+was written, because it explains why the pieces had to move together.
 
 Three things change together and none works alone. A `robots.txt` that allows crawling while
 an `X-Robots-Tag` header says `noindex` is still noindexed, and that is hard to spot from the
