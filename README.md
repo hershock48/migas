@@ -783,8 +783,8 @@ mi-gas.net, `www` and plain http both landing on `https://mi-gas.net`, and the t
 host sending its pages across. Not checked: how the site looks to Google, which takes
 days. A booking was made on the live address once mail was on; see below.
 
-**Still to do:** set `CRON_SECRET`, and add the site in Google Search Console with the
-sitemap. Mail was switched on the same day; see below.
+**Still to do:** add the site in Google Search Console with the sitemap. Mail and the
+reminder's timer were switched on the same day; see below.
 
 ### Mail, the same day
 
@@ -825,10 +825,16 @@ bookings address, and the notice to the bookings address with Reply-To set to th
 grower. The call was listed on `/admin` and removed from there, which put its time back
 and sent nothing. Its copy stays under "Removed in the last 30 days" until 2027-01-07.
 
+`CRON_SECRET` went in the same day, entered by Kevin, and `/admin` says the day-before
+reminder is on. The first try failed the build with `INVALID_CRON_SECRET`: the value
+had a line break after it, and Vercel refuses a `CRON_SECRET` with a space or line
+break at either end. Every deploy fails that way until the value is saved again clean.
+The route still answers 401 without the secret and with a wrong one.
+
 Not checked: that either email to Jake reached his inbox and not his spam folder, how
 the invite opens in a real mail program (Resend's test inbox cannot be read), photos
-attached to a booking on the live site, and the day-before reminder, which is off until
-`CRON_SECRET` is set.
+attached to a booking on the live site, and a reminder going out, which needs a call
+booked a day or more ahead and the hourly run that follows.
 
 ## Schedule and pay, and the reminder
 
