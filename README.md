@@ -796,8 +796,12 @@ this repo. To end it he turns Public Calendar off on his phone.
 Checked: the link answers as a calendar, and `/admin` says "Connected. 0 busy times in
 the next three months are off the booking page". The feed has no event from today on,
 so there was nothing to take off. `/admin` also says two events that repeat monthly or
-yearly cannot be read; those dates go under Time off. Not checked: a new event of his
-coming off the booking page.
+yearly cannot be read; those dates go under Time off.
+
+On 2026-12-09 Jake put a test event on that calendar, Friday Dec 11 from 12 to 1.
+`/admin` then counted one busy time, and the booking page offered Friday without 12:00
+and 12:30, with 11:30 and 1:00 still there. That sentence on `/admin` read "1 busy time
+... are off", which is fixed to "is". The test event is his to delete.
 
 ### Google Search Console, the same day
 
@@ -863,8 +867,12 @@ had a line break after it, and Vercel refuses a `CRON_SECRET` with a space or li
 break at either end. Every deploy fails that way until the value is saved again clean.
 The route still answers 401 without the secret and with a wrong one.
 
-Not checked: that either email to Jake reached his inbox and not his spam folder, how
-the invite opens in a real mail program (Resend's test inbox cannot be read), photos
+Jake said on 2026-12-09 that he never saw either email. Resend still shows both as
+delivered, with no bounce, and his address is on Microsoft 365, which files a first
+email from a new domain under Junk Email or holds it in quarantine. Where they went is
+not known yet.
+
+Not checked: how the invite opens in a real mail program (Resend's test inbox cannot be read), photos
 attached to a booking on the live site, and a reminder going out, which needs a call
 booked a day or more ahead and the hourly run that follows.
 

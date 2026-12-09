@@ -424,7 +424,7 @@ export default async function Admin({
       k: "Your calendar",
       ok: feed.connected && feed.ok,
       yes:
-        `Connected${(feed.feeds ?? 1) > 1 ? `, ${feed.feeds} calendars` : ""}. ${plural(feed.blocks, "busy time", "busy times")} in the next three months are off the booking page` +
+        `Connected${(feed.feeds ?? 1) > 1 ? `, ${feed.feeds} calendars` : ""}. ${plural(feed.blocks, "busy time", "busy times")} in the next three months ${feed.blocks === 1 ? "is" : "are"} off the booking page` +
         (feed.repeating ? `, counting ${plural(feed.repeating, "repeating event", "repeating events")}` : "") +
         (feed.unsupported
           ? `. ${plural(feed.unsupported, "monthly or yearly repeating event", "monthly or yearly repeating events")} can't be read, so take those dates off under Time off`
