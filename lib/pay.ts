@@ -9,14 +9,13 @@ import { SITE } from "./site";
  * Paying for a call by card, through Stripe Checkout, behind environment
  * variables he sets himself.
  *
- * THE PROCESSOR IS NOT SETTLED, AND THIS FILE DOES NOT SETTLE IT. Stripe's
+ * STRIPE WAS CHOSEN ON 2026-12-09, WITH THIS RISK TOLD TO HIM. Stripe's
  * published restricted-business list names "courses and information on
  * cultivating marijuana"; a cultivation consult is close enough that an
  * account could be closed for it. Square's and PayPal's lists are no kinder.
  * Jake asked for "schedule and pay" in his email of 2026-11-04, so the step
- * exists. Whether it goes live on Stripe, on another processor, or stays as
- * an invoice is a decision for him and whoever underwrites him, and until the
- * variables below are set the flow is exactly what it was: book, then an
+ * exists. Jake chose Stripe on 2026-12-09, on an account in his own name, knowing
+ * it may be closed; until the variables below are set the flow is exactly what it was: book, then an
  * invoice by email.
  *
  * THE PAY LINK IS OURS, NOT STRIPE'S (changed after the review of 2026-11-19).

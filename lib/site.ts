@@ -854,11 +854,11 @@ export const FAQ = [
   },
   {
     // His answer, relayed by Kevin on 2026-11-27: "yes its confidential". The
-    // wording is ours. On the call of 2026-11-22 he said he may run an AI
-    // note-taker, and this answer does not mention one: if he does, it wants a
-    // sentence here saying so.
+    // wording is ours. The second half went in on 2026-12-09, when Jake and
+    // Kevin settled on Otter as his note-taker: a grower is told before the
+    // call that it is recorded, and by what.
     q: "Is what I tell you confidential?",
-    a: "Yes. What you tell us about your operation, and the photos you send, stay between us. We don't share them and we don't post them.",
+    a: "Yes. What you tell us about your operation, and the photos you send, stay between us. We don't share them and we don't post them. The call is recorded and transcribed by Otter, a note-taking app, and we use that only to write your call notes.",
   },
   {
     q: "Will you look at photos before the call?",

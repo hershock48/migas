@@ -803,6 +803,20 @@ On 2026-12-09 Jake put a test event on that calendar, Friday Dec 11 from 12 to 1
 and 12:30, with 11:30 and 1:00 still there. That sentence on `/admin` read "1 busy time
 ... are off", which is fixed to "is". The test event is his to delete.
 
+### Stripe and Otter, 2026-12-09
+
+Jake chose Stripe for card payments and Otter as his note-taker, and Kevin agreed.
+He was told that Stripe's list names "Courses and information on cultivating
+marijuana" as a business it will not serve, so the account may be closed, and that the
+site goes back to invoices if it is. The account is his, in his name, with Kevin added
+as a Developer to connect it. Nothing is connected yet.
+
+Otter joins Zoom, Google Meet or Teams calls, not FaceTime or phone calls, and its free
+plan stops at 30 minutes a call. His meeting service follows from that and is not
+picked yet. The consulting page's answer on confidentiality now says the call is
+recorded and transcribed by Otter. He told Kevin he would rather start the monthly once
+the site is fully launched, meaning card payment proven and the note-taker in use.
+
 ### Google Search Console, the same day
 
 mi-gas.net is a Domain property in Search Console, under Kevin's glazedweb Google
@@ -894,7 +908,7 @@ Three things the email asked for around the calendar, and what each one is:
   nothing changes: book, then an invoice by email. In Stripe, the webhook
   endpoint is `https://<the site>/api/stripe/webhook`, listening for
   `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
-  **The processor is not settled.** Stripe's restricted-business list names
+  **Stripe, chosen 2026-12-09, with a known risk.** Stripe's restricted-business list names
   cultivation courses and information; Square's and PayPal's are no kinder.
   The step is built and has been checked against a local stand-in, not against
   Stripe; whether it goes live on Stripe, elsewhere, or stays an invoice is
@@ -926,7 +940,7 @@ a chat window.
 | `BLOB_READ_WRITE_TOKEN` | Availability edits cannot be saved; the grid serves the `lib/site.ts` defaults and `/admin` says so. Written by Vercel when a Blob store is attached to the project. |
 | `MIGAS_BUSY_ICS_URL` | Slots come from the windows alone, exactly as before the feed existed. Set it to his calendar's private iCal address, or to several separated by spaces (he keeps more than one calendar, and a phone shares each as its own link). `webcal://` links work as given. Treat that URL as a secret. |
 | `MIGAS_CALL_LINK` | Growers are told the video link comes by email before the call, and he sends it himself. Set it to the https join link of his meeting room and every confirmation, invite and reminder carries it. One link serves every call, so the room wants its waiting room on. Treat it as a secret. |
-| `STRIPE_SECRET_KEY` | No card step: book, then an invoice by email. With a key, the webhook secret and the Blob store all set, a booking gets a pay link on this site that leads to Stripe Checkout. **Read `lib/pay.ts` before setting a live key; the processor is not settled.** |
+| `STRIPE_SECRET_KEY` | No card step: book, then an invoice by email. With a key, the webhook secret and the Blob store all set, a booking gets a pay link on this site that leads to Stripe Checkout. **Read `lib/pay.ts` before setting a live key.** |
 | `MIGAS_ADMIN_SECRET` | Optional. The key the admin cookie is signed with. Unset, the storage token is used, which is fine. Setting or changing it signs every device out. |
 | `STRIPE_WEBHOOK_SECRET` | The card step stays off even with a key, and `/admin` says this is what is missing. Without it the site could not be told a call was paid, and would ask a grower who had paid to pay. It is the signing secret of the Stripe webhook endpoint that points at `/api/stripe/webhook`. |
 | `STRIPE_API_BASE` | Leave unset. For testing only: sends a **test** key's calls to a local stand-in instead of Stripe (`tools/stripe-standin.mjs`). A live key ignores it. |
@@ -1009,9 +1023,10 @@ to leave alone.
       Send the eight links (and the four images, or permission to pull them) and the tiles
       become his picks instead of the stand-ins.
 - [ ] **The payment processor.** `lib/pay.ts`. Stripe is built and passes its checks against a
-      local stand-in; it has not been run against Stripe. Whether a cultivation consult can run
-      on Stripe at all is his call with his bank. Until that call, leave `STRIPE_SECRET_KEY`
-      unset and the booking goes on the invoice path. When he does switch it on: a Stripe
+      local stand-in; it has not been run against Stripe. He chose Stripe on 2026-12-09,
+      knowing it may close an account for cultivation advice. Until his account is
+      connected, `STRIPE_SECRET_KEY` stays unset and the booking goes on the invoice path.
+      To switch it on: a Stripe
       **test** key first, the webhook endpoint and its secret, one test booking paid end to
       end (`/admin` shows it as Paid), and only then the live key.
 - [ ] **The reminder.** `CRON_SECRET` set, Blob and SMTP on, and one test booking reminded
