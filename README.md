@@ -814,6 +814,8 @@ with it. Nothing in this repo or on Vercel caused it.
 
 The records at Squarespace's nameservers are intact, and the site answers when asked
 for at Vercel's address directly, so it should come back by itself once the hold is off.
+It did: the registry shows the hold lifted the same day at 16:08 UTC, and the home page,
+consulting and `/admin` answer on the domain again. Why it was held is still not known.
 
 The platform is "MI-Gas Mgmt" now, at `https://mi-gasmgmt.vercel.app`. The old address
 still answers. The home page's software section has the new name, links and screenshot,
