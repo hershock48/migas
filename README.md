@@ -812,8 +812,12 @@ unverified owner email and an unpaid renewal (the yearly date is Dec 13) are the
 to check in Squarespace. `migas.glazedweb.com` forwards to the domain, so it is down
 with it. Nothing in this repo or on Vercel caused it.
 
-The platform is "MI-Gas Mgmt" now, at `https://mi-gasmgmt.vercel.app`, and the home
-page's name, links and screenshot follow. The old address still answers.
+The records at Squarespace's nameservers are intact, and the site answers when asked
+for at Vercel's address directly, so it should come back by itself once the hold is off.
+
+The platform is "MI-Gas Mgmt" now, at `https://mi-gasmgmt.vercel.app`. The old address
+still answers. The home page's software section has the new name, links and screenshot,
+but it stays hidden with the rest of co-management (`COMANAGEMENT_LIVE` is false).
 
 ### Stripe and Otter, 2026-12-09
 
