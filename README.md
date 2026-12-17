@@ -803,6 +803,18 @@ On 2026-12-09 Jake put a test event on that calendar, Friday Dec 11 from 12 to 1
 and 12:30, with 11:30 and 1:00 still there. That sentence on `/admin` read "1 busy time
 ... are off", which is fixed to "is". The test event is his to delete.
 
+### The domain on hold, and the software renamed, 2026-12-17
+
+mi-gas.net stopped resolving. The registry lists it as `client hold`, which only the
+registrar (Squarespace) sets, with its last change on 2026-12-10 and a term to
+2027-12-13. The site last answered here on 2026-12-09. The reason is not known: an
+unverified owner email and an unpaid renewal (the yearly date is Dec 13) are the two
+to check in Squarespace. `migas.glazedweb.com` forwards to the domain, so it is down
+with it. Nothing in this repo or on Vercel caused it.
+
+The platform is "MI-Gas Mgmt" now, at `https://mi-gasmgmt.vercel.app`, and the home
+page's name, links and screenshot follow. The old address still answers.
+
 ### Stripe and Otter, 2026-12-09
 
 Jake chose Stripe for card payments and Otter as his note-taker, and Kevin agreed.

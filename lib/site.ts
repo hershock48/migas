@@ -77,7 +77,7 @@
  *     in that layout.
  *
  * Nothing was deleted. Set this to true and every piece comes back as it was.
- * The platform itself (MI-Gas x Plantsman Management) is a separate site and is
+ * The platform itself (MI-Gas Mgmt) is a separate site and is
  * not touched by this.
  */
 export const COMANAGEMENT_LIVE = false;
@@ -297,8 +297,8 @@ export const PATREON_POSTS: readonly { kind: string; title: string; blurb?: stri
  *
  * PRICING CHANGED 2026-11-04. The per-light range from the August call ($50 to
  * $150 a light, project minimum unnamed) is retired. Co-management now runs on
- * the platform (MI-Gas x Plantsman Management; Remote Grow Solutions until he
- * renamed it on 2026-11-16) and is priced by its tiers, which are his
+ * the platform (MI-Gas Mgmt since 2026-12-17; Remote Grow Solutions at first)
+ * and is priced by its tiers, which are his
  * numbers from his November planning notes: four tiers set by flowering lights
  * or flower rooms, the higher one wins. The same four live in the platform's
  * lib/pricing.ts; change both together.
@@ -332,11 +332,10 @@ export const COMANAGEMENT = {
   /** The KPIs co-management is judged on, his list. */
   kpis: ["Runs per year", "Yield per square foot", "Consistency, run to run", "Quality: potency, terpenes, appearance", "Revenue per pound"],
   software: {
-    // His name for it since 2026-11-16, spelled as he wrote it. The address below
-    // keeps the old name until Kevin renames the host.
-    name: "MI-Gas x Plantsman Management",
-    url: "https://remotegrowsolutions.vercel.app",
-    demo: "https://remotegrowsolutions.vercel.app/login",
+    // His name for it since 2026-12-17. The old address still answers.
+    name: "MI-Gas Mgmt",
+    url: "https://mi-gasmgmt.vercel.app",
+    demo: "https://mi-gasmgmt.vercel.app/login",
     // The demo is a sign-in form, so a button that only links to it reads as locked
     // (Kevin, 2026-11-11). The platform prints these on its own login page; the
     // facility's data is sample data that resets on its own.
